@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11131a">
+  <meta name="description" content="MotionForge 2D — a lightweight browser-based 2D animation studio.">
+  <title>MotionForge 2D — Animation Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="MotionForge home">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span class="brand-name">MOTION<span>FORGE</span><small>2D STUDIO</small></span>
+      </a>
+      <div class="project-meta">
+        <span class="live-dot"></span>
+        <span class="project-name">Untitled animation</span>
+        <span class="saved-state" id="saveState">Local project</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-quiet" id="newProjectBtn" title="Start a new project">New</button>
+        <button class="btn btn-quiet" id="openProjectBtn">Open</button>
+        <button class="btn btn-outline" id="saveProjectBtn">Save project</button>
+        <button class="btn btn-primary" id="exportBtn"><span>↗</span> Export frame</button>
+        <input type="file" id="projectFileInput" accept=".json,application/json" hidden>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="tool-rail" aria-label="Drawing tools">
+        <div class="rail-group">
+          <span class="rail-label">TOOLS</span>
+          <button class="tool-btn active" data-tool="select" title="Select (V)"><span>↖</span><small>Select</small></button>
+          <button class="tool-btn" data-tool="pencil" title="Pencil (P)"><span>✎</span><small>Pencil</small></button>
+          <button class="tool-btn" data-tool="rect" title="Rectangle (R)"><span>▱</span><small>Rect</small></button>
+          <button class="tool-btn" data-tool="ellipse" title="Ellipse (O)"><span>◯</span><small>Ellipse</small></button>
+          <button class="tool-btn" data-tool="line" title="Line (L)"><span>／</span><small>Line</small></button>
+          <button class="tool-btn" data-tool="text" title="Text (T)"><span>T</span><small>Text</small></button>
+        </div>
+        <div class="rail-bottom">
+          <button class="tool-btn" id="undoBtn" title="Undo">↶<small>Undo</small></button>
+          <button class="tool-btn" id="redoBtn" title="Redo">↷<small>Redo</small></button>
+        </div>
+      </aside>
+
+      <section class="center-stage">
+        <div class="stage-toolbar">
+          <div class="breadcrumb"><span>CANVAS</span><b>/</b><strong>SCENE 01</strong></div>
+          <div class="stage-controls">
+            <span class="zoom-label" id="zoomLabel">100%</span>
+            <button class="icon-btn" id="zoomOutBtn" title="Zoom out">−</button>
+            <button class="icon-btn" id="zoomInBtn" title="Zoom in">+</button>
+            <button class="icon-btn" id="fitBtn" title="Fit canvas">⌗</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <div class="canvas-board">
+            <canvas id="artboard" width="960" height="540" aria-label="Animation drawing canvas"></canvas>
+          </div>
+          <div class="canvas-hint" id="canvasHint">Choose a tool and start creating <span>·</span> 960 × 540</div>
+        </div>
+        <div class="stage-footer">
+          <span><i class="status-dot"></i> READY</span>
+          <span id="cursorPosition">X: — &nbsp; Y: —</span>
+          <span>960 × 540 PX</span>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <div class="panel-heading"><div><span class="eyebrow">PROPERTIES</span><h2>Inspector</h2></div><button class="dots-btn" title="More options">···</button></div>
+        <section class="property-section">
+          <div class="section-title">TOOL SETTINGS <span class="muted" id="activeToolName">SELECT</span></div>
+          <label class="field-label" for="fillColor">Fill color</label>
+          <div class="color-control"><input type="color" id="fillColor" value="#8b7cff"><span id="fillHex">#8B7CFF</span></div>
+          <label class="field-label" for="strokeColor">Stroke color</label>
+          <div class="color-control"><input type="color" id="strokeColor" value="#e9e7f2"><span id="strokeHex">#E9E7F2</span></div>
+          <div class="field-row"><label class="field-label" for="strokeWidth">Stroke width</label><output id="strokeWidthValue">4 px</output></div>
+          <input class="range" type="range" id="strokeWidth" min="1" max="32" value="4">
+          <div class="field-row"><label class="field-label" for="opacity">Opacity</label><output id="opacityValue">100%</output></div>
+          <input class="range" type="range" id="opacity" min="10" max="100" value="100">
+        </section>
+        <section class="property-section">
+          <div class="section-title">OBJECT <span class="muted">SELECTION</span></div>
+          <div class="empty-selection" id="selectionInfo"><span class="selection-icon">◇</span><p>No object selected</p><small>Select an object on the canvas to inspect it.</small></div>
+          <button class="btn btn-danger-outline full-width" id="deleteObjectBtn" disabled>Delete selected object</button>
+        </section>
+        <section class="property-section canvas-settings">
+          <div class="section-title">CANVAS</div>
+          <div class="dimension-row"><span>Width</span><strong>960 px</strong></div>
+          <div class="dimension-row"><span>Height</span><strong>540 px</strong></div>
+          <div class="dimension-row"><span>Frame rate</span><strong>24 FPS</strong></div>
+          <div class="dimension-row"><span>Background</span><strong>Transparent</strong></div>
+        </section>
+        <div class="inspector-tip"><span>✦</span><p><strong>Quick tip</strong><br>Press <kbd>Space</kbd> to play your animation preview.</p></div>
+      </aside>
+    </main>
+
+    <section class="timeline-panel">
+      <div class="timeline-header">
+        <div class="timeline-title"><span class="timeline-icon">▤</span><div><span class="eyebrow">ANIMATION</span><h2>Timeline</h2></div></div>
+        <div class="playback-controls">
+          <button class="transport-btn" id="firstFrameBtn" title="First frame">|◀</button>
+          <button class="transport-btn" id="prevFrameBtn" title="Previous frame">◂</button>
+          <button class="play-btn" id="playBtn" title="Play">▶</button>
+          <button class="transport-btn" id="nextFrameBtn" title="Next frame">▸</button>
+          <button class="transport-btn" id="lastFrameBtn" title="Last frame">▶|</button>
+          <span class="transport-divider"></span>
+          <span class="timecode" id="timecode">00:00:00</span>
+        </div>
+        <div class="timeline-actions"><label class="fps-control">FPS <input id="fpsInput" type="number" min="1" max="60" value="24"></label><button class="btn btn-small btn-outline" id="addFrameBtn">＋ Add frame</button></div>
+      </div>
+      <div class="timeline-body">
+        <div class="track-labels"><div class="track-label-head">TRACKS</div><div class="track-label"><span class="layer-eye">◉</span><span class="layer-color"></span><span>Scene objects</span><button title="Lock track">⌑</button></div><div class="track-label"><span class="layer-eye">◉</span><span class="layer-color purple"></span><span>Keyframes</span><button title="Track options">···</button></div></div>
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="ruler" id="ruler"></div>
+          <div class="track-lane" id="objectLane"></div>
+          <div class="track-lane keyframe-lane" id="keyframeLane"></div>
+        </div>
+      </div>
+      <div class="timeline-footer"><span>FRAME <strong id="currentFrameLabel">01</strong> / <strong id="totalFramesLabel">48</strong></span><span>Click a frame to move the playhead · Add frames to create motion</span><span id="objectCount">0 OBJECTS</span></div>
+    </section>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
