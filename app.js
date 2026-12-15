@@ -145,7 +145,12 @@
   function play(timestamp){if(state.playing){stop();return;}state.playing=true;state.lastTick=0;$('playBtn').textContent='Ⅱ';const step=1000/state.fps;
     const tick=now=>{if(!state.playing)return;if(!state.lastTick)state.lastTick=now;const elapsed=now-state.lastTick;if(elapsed>=step){const advance=Math.floor(elapsed/step);state.lastTick+=advance*step;state.frame=((state.frame-1+advance)%state.total)+1;render();updateTimeline();}state.raf=requestAnimationFrame(tick);};state.raf=requestAnimationFrame(tick);
   }
-  document.querySelectorAll('.tool-btn[data-tool]').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));
+  document.querySelectorAll('.tool-btn[data-tool],.mobile-tool[data-tool]').forEach(b=>b.addEventListener('click',()=>{selectTool(b.dataset.tool);document.querySelectorAll('.mobile-tool[data-tool]').forEach(x=>x.classList.toggle('active',x.dataset.tool===b.dataset.tool));}));
+  $('mobileUndoBtn').addEventListener('click',undo);$('mobileRedoBtn').addEventListener('click',redo);
+  $('mobileTimelineBtn').addEventListener('click',()=>{document.body.classList.toggle('timeline-collapsed');$('mobileTimelineBtn').classList.toggle('dock-active',!document.body.classList.contains('timeline-collapsed'));});
+  $('mobileInspectorBtn').addEventListener('click',()=>document.body.classList.add('inspector-open'));
+  $('closeInspectorBtn').addEventListener('click',()=>document.body.classList.remove('inspector-open'));
+  $('canvasWrap').addEventListener('click',e=>{if(e.target===e.currentTarget&&document.body.classList.contains('inspector-open'))document.body.classList.remove('inspector-open');});
   $('fillColor').addEventListener('input',e=>{state.fill=e.target.value;$('fillHex').textContent=state.fill.toUpperCase();});
   $('strokeColor').addEventListener('input',e=>{state.stroke=e.target.value;$('strokeHex').textContent=state.stroke.toUpperCase();});
   $('strokeWidth').addEventListener('input',e=>{state.width=+e.target.value;$('strokeWidthValue').textContent=state.width+' px';});
