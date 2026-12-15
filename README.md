@@ -61,3 +61,15 @@ This is an early animation core, not yet a production-grade animation package. I
 ## Project format
 
 JSON files use the `MotionForge2D` format identifier and version 2. Earlier version 1 projects are upgraded in memory by creating a starting keyframe for each existing object.
+
+
+## Mobile-first interface refresh (version 0.6)
+
+- Responsive touch-first workspace for phone screens, including compact project actions and a dedicated mobile tool dock
+- Large touch targets for drawing tools, undo/redo, timeline visibility, and Inspector access
+- Canvas-first layout with a mobile Inspector drawer for properties, transforms, and layer management
+- Compact, horizontally scrollable timeline with playback and keyframe controls
+- Dedicated portrait and short-landscape layouts, safe-area spacing, and reduced visual clutter
+- Existing desktop workspace remains available on wider screens
+
+The mobile refresh changes the interface layout and touch controls; it does not replace the animation engine or change the project JSON format.
