@@ -73,7 +73,7 @@
       </section>
 
       <aside class="inspector">
-        <div class="panel-heading"><div><span class="eyebrow">PROPERTIES</span><h2>Inspector</h2></div><button class="dots-btn" title="More options">···</button></div>
+        <div class="panel-heading"><div><span class="eyebrow">PROPERTIES</span><h2>Inspector</h2></div><button class="mobile-inspector-close" id="closeInspectorBtn" aria-label="Close inspector">×</button><button class="dots-btn" title="More options">···</button></div>
         <section class="property-section">
           <div class="section-title">TOOL SETTINGS <span class="muted" id="activeToolName">SELECT</span></div>
           <label class="field-label" for="fillColor">Fill color</label>
@@ -118,6 +118,22 @@
       </aside>
     </main>
 
+    <nav class="mobile-dock" aria-label="Mobile tools and panels">
+      <div class="mobile-tool-strip">
+        <button class="mobile-tool active" data-tool="select" aria-label="Select tool">↖</button>
+        <button class="mobile-tool" data-tool="pencil" aria-label="Pencil tool">✎</button>
+        <button class="mobile-tool" data-tool="rect" aria-label="Rectangle tool">▱</button>
+        <button class="mobile-tool" data-tool="ellipse" aria-label="Ellipse tool">◯</button>
+        <button class="mobile-tool" data-tool="line" aria-label="Line tool">／</button>
+        <button class="mobile-tool" data-tool="text" aria-label="Text tool">T</button>
+      </div>
+      <div class="mobile-dock-actions">
+        <button id="mobileUndoBtn" aria-label="Undo">↶</button>
+        <button id="mobileRedoBtn" aria-label="Redo">↷</button>
+        <button id="mobileTimelineBtn" class="dock-active" aria-label="Toggle timeline">▤</button>
+        <button id="mobileInspectorBtn" aria-label="Open inspector">☷</button>
+      </div>
+    </nav>
     <section class="timeline-panel">
       <div class="timeline-header">
         <div class="timeline-title"><span class="timeline-icon">▤</span><div><span class="eyebrow">ANIMATION</span><h2>Timeline</h2></div></div>
