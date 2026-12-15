@@ -31,6 +31,14 @@ python -m http.server 8000
 
 Then visit http://localhost:8000.
 
+## Layer management (version 0.3)
+
+- Every object has an independently named layer in the Inspector
+- Select layers, toggle visibility, lock editing, rename, and reorder front-to-back stacking
+- Hidden layers are not rendered; locked layers cannot be selected or moved on the canvas
+- Layer metadata and stacking order are preserved in JSON projects
+- Existing projects receive default layer names and settings when opened
+
 ## Current limitations
 
 This is an early animation core, not yet a production-grade animation package. The current editor interpolates object transforms; it does not yet provide skeletal/character rigging, multi-scene editing, onion skinning, audio, video/GIF rendering, or a full property-channel editor. Those are planned milestones.
