@@ -46,9 +46,17 @@ Then visit http://localhost:8000.
 - Ghost frames are rendered behind the current frame and do not affect selection or project data
 - Frames outside the project range are automatically skipped
 
+## Transform inspector (version 0.5)
+
+- Numeric controls for X/Y position, width, height, rotation, and opacity
+- Editing a value records or updates a keyframe on the current frame
+- Values are evaluated from the animation at the current playhead position
+- Transform controls are disabled when no object is selected or the selected layer is locked
+- Transform edits participate in undo and redo
+
 ## Current limitations
 
-This is an early animation core, not yet a production-grade animation package. The current editor interpolates object transforms; it does not yet provide skeletal/character rigging, multi-scene editing, onion skinning, audio, video/GIF rendering, or a full property-channel editor. Those remain planned milestones.
+This is an early animation core, not yet a production-grade animation package. It does not yet provide skeletal/character rigging, multi-scene editing, audio, video/GIF rendering, editable easing controls, or a full property-channel timeline.
 
 ## Project format
 
