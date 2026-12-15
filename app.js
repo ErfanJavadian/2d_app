@@ -90,6 +90,37 @@
     const raw=state.objects.find(o=>o.id===state.selected),o=raw&&pose(raw);
     $('selectionInfo').innerHTML=o?'<span class="selection-icon">◇</span><p>'+o.type.toUpperCase()+'</p><small>Position '+Math.round(o.x)+', '+Math.round(o.y)+' · Rotation '+Math.round(o.rotation)+'°</small>':'<span class="selection-icon">◇</span><p>No object selected</p><small>Select an object on the canvas to inspect it.</small>';
     $('deleteObjectBtn').disabled=!o;
+    $('transformFrameLabel').textContent='FRAME '+String(state.frame).padStart(2,'0');
+    const fields={transformX:o?.x,transformY:o?.y,transformW:o?.w,transformH:o?.h,transformRotation:o?.rotation,transformOpacity:o?o.opacity*100:undefined};
+    Object.entries(fields).forEach(([id,value])=>{
+      const field=$(id);field.disabled=!o||raw.locked;
+      if(value!==undefined)field.value=String(Math.round(value*100)/100);
+      else field.value='';
+    });
+  }
+  function applyTransform(property,value){
+    const raw=state.objects.find(o=>o.id===state.selected);
+    if(!raw||raw.locked||!Number.isFinite(value))return;
+    const values=pose(raw);
+    values[property]=property==='opacity'?Math.max(0,Math.min(1,value)):property==='w'||property==='h'?Math.max(1,value):value;
+    snapshot();
+    state.objects=state.objects.map(o=>o.id===raw.id?Engine.recordKeyframe(o,state.frame,values):o);
+    render();updateInspector();updateTimeline();
+    toast('Transform updated · keyframe at frame '+state.frame);
+  }
+  [
+    ['transformX','x',v=>v],
+    ['transformY','y',v=>v],
+    ['transformW','w',v=>v],
+    ['transformH','h',v=>v],
+    ['transformRotation','rotation',v=>v],
+    ['transformOpacity','opacity',v=>v/100]
+  ].forEach(([id,property,convert])=>{
+    $(id).addEventListener('change',e=>{
+      const value=Number(e.target.value);
+      if(e.target.value.trim()===''||!Number.isFinite(value)){updateInspector();return;}
+      applyTransform(property,convert(value));
+    });
   }
   function addKeyframe(){
     const raw=state.objects.find(o=>o.id===state.selected);if(!raw){toast('Select an object first');return;}
