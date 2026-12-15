@@ -98,7 +98,7 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 
 - Adds a separate Character Studio module for creating editable vector character assets.
 - Includes a starter humanoid template with independently editable head, hair, torso, arms, legs, eyes, and mouth parts.
-- Supports adding/removing parts, renaming, reordering front-to-back, shape changes, position/size/rotation, fill and outline colors, visibility, and live preview.
+- Supports adding/removing parts, renaming, reordering front-to-back, shape changes, position/size/rotation, fill and outline colors, visibility, live preview, and neutral/happy/surprised face presets.
 - Character assets are stored in the project asset registry and restored when a project is reopened.
 - Inserting a character places its parts onto the animation canvas as separate editable objects, ready for later rigging workflows.
 - This is layered character artwork, not yet a bone rig, IK controller, facial-expression system, or linked character animation rig.
