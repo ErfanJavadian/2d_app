@@ -43,10 +43,12 @@
     $('objectCount').textContent=state.objects.length+' OBJECT'+(state.objects.length===1?'':'S');
   }
   function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
-  function hit(p,o){const b={x:o.x,y:o.y,w:o.w||45,h:o.h||45};return p.x>=b.x-8&&p.x<=b.x+b.w+8&&p.y>=b.y-8&&p.y<=b.y+b.h+8;}
-  function selectTool(tool){state.tool=tool;document.querySelectorAll('.tool-btn[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));$('activeToolName').textContent=tool.toUpperCase();canvas.style.cursor=tool==='select'?'default':tool==='text'?'text':'crosshair';}
+  function hit(p,o){const x1=Math.min(o.x,o.x+(o.w||45)),x2=Math.max(o.x,o.x+(o.w||45)),y1=Math.min(o.y,o.y+(o.h||45)),y2=Math.max(o.y,o.y+(o.h||45));return p.x>=x1-10&&p.x<=x2+10&&p.y>=y1-10&&p.y<=y2+10;}
+  function selectTool(tool){state.tool=tool;document.querySelectorAll('.tool-btn[data-tool],.mobile-tool[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));$('activeToolName').textContent=tool.toUpperCase();canvas.style.cursor=tool==='select'?'default':tool==='text'?'text':'crosshair';}
   function pointerDown(e){
-    if(e.button!==0)return;const p=point(e);canvas.setPointerCapture(e.pointerId);
+    if(e.button!==0&&e.pointerType!=='touch'&&e.pointerType!=='pen')return;
+    if(e.cancelable)e.preventDefault();
+    const p=point(e);try{canvas.setPointerCapture(e.pointerId);}catch(_error){}
     if(state.tool==='select'){
       const found=[...state.objects].reverse().find(raw=>raw.visible!==false&&!raw.locked&&hit(p,pose(raw)));
       state.selected=found?.id??null;
@@ -65,9 +67,9 @@
     render();
   }
   function pointerUp(){
-    if(state.drag){const d=state.drag;if(d.preview){const raw=state.objects.find(o=>o.id===d.id);const current=pose(raw);const moved={...current,...d.preview};snapshot();state.objects=state.objects.map(o=>o.id===d.id?Engine.recordKeyframe(o,state.frame,moved):o);}state.drag=null;render();updateInspector();updateTimeline();return;}
+    if(state.drag){const d=state.drag;if(d.preview){const raw=state.objects.find(o=>o.id===d.id);const current=pose(raw);const moved={...current,...d.preview};const dx=moved.x-current.x,dy=moved.y-current.y;snapshot();state.objects=state.objects.map(o=>{if(o.id!==d.id)return o;const updated=Engine.recordKeyframe(o,state.frame,moved);if(updated.type==='pencil'&&Array.isArray(updated.points))updated.points=updated.points.map(p=>({x:p.x+dx,y:p.y+dy}));return updated;});}state.drag=null;render();updateInspector();updateTimeline();return;}
     if(!state.drawing)return;const o=state.drawing;state.drawing=null;
-    if(o.type==='pencil'||Math.abs(o.w)>2||Math.abs(o.h)>2){if(o.type==='line'){o.x2=o.x+o.w;o.y2=o.y+o.h;}o.keyframes=[];state.objects.push(normalizeLayerObject(o,state.objects.length));state.selected=o.id;updateTimeline();updateInspector();}else state.history.pop();
+    if(o.type==='pencil'||Math.abs(o.w)>2||Math.abs(o.h)>2){if(o.type==='rect'||o.type==='ellipse'){if(o.w<0){o.x+=o.w;o.w=Math.abs(o.w);}if(o.h<0){o.y+=o.h;o.h=Math.abs(o.h);}}if(o.type==='line'){o.x2=o.x+o.w;o.y2=o.y+o.h;}o.keyframes=[];state.objects.push(normalizeLayerObject(o,state.objects.length));state.selected=o.id;updateTimeline();updateInspector();}else state.history.pop();
     render();
   }
   canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
