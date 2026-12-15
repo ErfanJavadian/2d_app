@@ -73,3 +73,13 @@ JSON files use the `MotionForge2D` format identifier and version 2. Earlier vers
 - Existing desktop workspace remains available on wider screens
 
 The mobile refresh changes the interface layout and touch controls; it does not replace the animation engine or change the project JSON format.
+
+
+## Core interaction reliability pass (version 0.6.3)
+
+- Object hit testing now accounts for rotation and uses shape-aware checks for ellipses, lines, and pencil paths instead of relying only on an axis-aligned bounding box.
+- Pointer cancellation and lost pointer capture cancel an unfinished drawing gesture rather than committing a partial object.
+- Pointer-up coordinates are applied before finalizing a drawing or drag, preventing the final movement from being dropped.
+- Editing automatically stops active playback so a drawing gesture cannot race the animation loop.
+- The Inspector refreshes while playback advances so its displayed transform corresponds to the current frame.
+- Imported FPS, frame count, and playhead values are bounded to supported ranges.
