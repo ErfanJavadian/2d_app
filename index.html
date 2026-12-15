@@ -26,6 +26,7 @@
       <div class="top-actions">
         <button class="btn btn-quiet" id="newProjectBtn" title="Start a new project">New</button>
         <button class="btn btn-quiet" id="openProjectBtn">Open</button>
+        <button class="btn btn-outline" id="characterStudioBtn">Character Studio</button>
         <button class="btn btn-outline" id="saveProjectBtn">Save project</button>
         <button class="btn btn-primary" id="exportBtn"><span>↗</span> Export frame</button>
         <input type="file" id="projectFileInput" accept=".json,application/json" hidden>
@@ -118,6 +119,8 @@
       </aside>
     </main>
 
+    <div id="characterStudio" class="character-studio-overlay" aria-hidden="true"></div>
+
     <nav class="mobile-dock" aria-label="Mobile tools and panels">
       <div class="mobile-tool-strip">
         <button class="mobile-tool active" data-tool="select" aria-label="Select tool">↖</button>
@@ -161,6 +164,7 @@
   </div>
   <script src="animation-engine.js"></script>
   <script src="project-model.js"></script>
+  <script src="character-editor.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
