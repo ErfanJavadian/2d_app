@@ -83,3 +83,12 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 - Editing automatically stops active playback so a drawing gesture cannot race the animation loop.
 - The Inspector refreshes while playback advances so its displayed transform corresponds to the current frame.
 - Imported FPS, frame count, and playhead values are bounded to supported ranges.
+
+
+## Project architecture v3
+
+- Adds a DOM-independent, versioned scene-based project model.
+- New saves contain project metadata, settings, asset registry, active-scene identity, scene dimensions, camera state, object collections, and reserved audio-track collections.
+- Version 1 and 2 flat project files migrate to version 3 when opened.
+- Import validation limits file size, scene/object counts, frame rate, duration, dimensions, keyframe counts, and pencil path points.
+- The current editor loads and edits the active scene. Multi-scene editing UI, asset management UI, and audio playback are future milestones; schema support does not mean those editors are already implemented.
