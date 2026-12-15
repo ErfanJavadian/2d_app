@@ -47,7 +47,7 @@
   $('undoBtn').addEventListener('click',undo);$('redoBtn').addEventListener('click',redo);
   $('zoomInBtn').addEventListener('click',()=>zoom(.1));$('zoomOutBtn').addEventListener('click',()=>zoom(-.1));$('fitBtn').addEventListener('click',()=>{state.zoom=1;applyZoom();});
   function zoom(delta){state.zoom=Math.max(.5,Math.min(1.5,state.zoom+delta));applyZoom();}
-  function applyZoom(){$('.canvas-board').style.width=(Math.min(86,86*state.zoom))+'%';$('zoomLabel').textContent=Math.round(state.zoom*100)+'%';}
+  function applyZoom(){document.querySelector('.canvas-board').style.width=(Math.min(86,86*state.zoom))+'%';$('zoomLabel').textContent=Math.round(state.zoom*100)+'%';}
   $('playBtn').addEventListener('click',play);$('firstFrameBtn').addEventListener('click',()=>setFrame(1));$('lastFrameBtn').addEventListener('click',()=>setFrame(state.total));$('prevFrameBtn').addEventListener('click',()=>setFrame(state.frame-1));$('nextFrameBtn').addEventListener('click',()=>setFrame(state.frame+1));
   $('addFrameBtn').addEventListener('click',()=>{state.total=Math.min(240,state.total+1);setFrame(state.total);updateTimeline();toast('Frame '+state.total+' added');});
   $('fpsInput').addEventListener('change',e=>{state.fps=Math.max(1,Math.min(60,+e.target.value||24));e.target.value=state.fps;if(state.playing){stop();play();}});
