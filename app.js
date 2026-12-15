@@ -315,7 +315,9 @@
     ruler.append(makePlayhead());lane.append(makePlayhead());keys.append(makePlayhead());
     state.objects.forEach((o,i)=>{const bar=document.createElement('div');bar.style.cssText='position:absolute;left:0;top:'+(5+i*4%20)+'px;height:7px;width:'+width+'px;border-radius:3px;background:'+(o.fill||'#8b7cff')+';opacity:.14';lane.append(bar);});
     const selected=state.objects.find(o=>o.id===state.selected);
-    if(selected){Engine.normalizeObject(selected).keyframes.forEach(k=>{const diamond=document.createElement('button');diamond.className='keyframe';diamond.style.left=((k.frame-1)*28+9)+'px';diamond.title='Keyframe · frame '+k.frame;diamond.setAttribute('aria-label','Go to keyframe '+k.frame);diamond.addEventListener('click',e=>{e.stopPropagation();setFrame(k.frame);});keys.append(diamond);});}
+    if(selected){Engine.normalizeObject(selected).keyframes.forEach(k=>{const diamond=document.createElement('button');diamond.className='keyframe'+(k.frame===state.frame?' keyframe-current':'');diamond.style.left=((k.frame-1)*28+9)+'px';diamond.title='Keyframe · frame '+k.frame+' · '+k.easing;diamond.setAttribute('aria-label','Go to keyframe '+k.frame);diamond.addEventListener('click',e=>{e.stopPropagation();setFrame(k.frame);});keys.append(diamond);});}
+    const easingControl=$('keyframeEasing'),activeKey=selected?Engine.getKeyframeAt(selected,state.frame):null;
+    if(easingControl){easingControl.disabled=!activeKey;easingControl.value=activeKey?.easing||'linear';}
     $('currentFrameLabel').textContent=String(state.frame).padStart(2,'0');$('totalFramesLabel').textContent=String(state.total).padStart(2,'0');
     const seconds=(state.frame-1)/state.fps,minutes=Math.floor(seconds/60),secs=Math.floor(seconds%60),frames=(state.frame-1)%state.fps;
     $('timecode').textContent=String(minutes).padStart(2,'0')+':'+String(secs).padStart(2,'0')+':'+String(frames).padStart(2,'0');
