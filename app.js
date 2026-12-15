@@ -350,6 +350,7 @@
     render();
     toast('Onion Skin '+(state.onionSkin?'enabled':'disabled'));
   });
+  $('keyframeEasing').addEventListener('change',e=>{const raw=state.objects.find(o=>o.id===state.selected);if(!raw||!Engine.getKeyframeAt(raw,state.frame))return;snapshot();state.objects=state.objects.map(o=>o.id===raw.id?Engine.setKeyframeEasing(o,state.frame,e.target.value):o);updateTimeline();toast('Keyframe easing updated');});
   $('playBtn').addEventListener('click',()=>play());$('firstFrameBtn').addEventListener('click',()=>setFrame(1));$('lastFrameBtn').addEventListener('click',()=>setFrame(state.total));$('prevFrameBtn').addEventListener('click',()=>setFrame(state.frame-1));$('nextFrameBtn').addEventListener('click',()=>setFrame(state.frame+1));
   $('addFrameBtn').addEventListener('click',()=>{if(state.total>=240)return;snapshot();state.total=Math.min(240,state.total+1);setFrame(state.total);updateHistoryControls();toast('Frame '+state.total+' added');});
   $('fpsInput').addEventListener('change',e=>{const next=Math.max(1,Math.min(60,+e.target.value||24));if(next!==state.fps){snapshot();state.fps=next;}e.target.value=state.fps;if(state.playing){stop();play();}updateTimeline();updateHistoryControls();});
