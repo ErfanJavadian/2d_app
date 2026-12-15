@@ -4,10 +4,39 @@
   const state={tool:'select',fill:'#8b7cff',stroke:'#e9e7f2',width:4,opacity:1,zoom:1,frame:1,total:48,fps:24,objects:[],selected:null,drawing:null,drag:null,history:[],future:[],playing:false,lastTick:0,raf:0,onionSkin:false};
   const toast=message=>{const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2100);};
   const clone=v=>JSON.parse(JSON.stringify(v));
-  function snapshot(){state.history.push(JSON.stringify(state.objects));if(state.history.length>80)state.history.shift();state.future=[];}
-  function restore(list){state.objects=JSON.parse(list);state.selected=null;render();updateInspector();updateTimeline();}
-  function undo(){if(!state.history.length)return;state.future.push(JSON.stringify(state.objects));restore(state.history.pop());}
-  function redo(){if(!state.future.length)return;state.history.push(JSON.stringify(state.objects));restore(state.future.pop());}
+  function historyState(){return JSON.stringify({objects:state.objects,total:state.total,fps:state.fps});}
+  function updateHistoryControls(){
+    const canUndo=state.history.length>0,canRedo=state.future.length>0;
+    ['undoBtn','mobileUndoBtn'].forEach(id=>{const el=$(id);if(el){el.disabled=!canUndo;el.setAttribute('aria-disabled',String(!canUndo));}});
+    ['redoBtn','mobileRedoBtn'].forEach(id=>{const el=$(id);if(el){el.disabled=!canRedo;el.setAttribute('aria-disabled',String(!canRedo));}});
+  }
+  function snapshot(){
+    const current=historyState();
+    if(state.history[state.history.length-1]!==current)state.history.push(current);
+    if(state.history.length>100)state.history.shift();
+    state.future=[];updateHistoryControls();
+  }
+  function restore(entry){
+    const data=JSON.parse(entry);
+    if(Array.isArray(data)){state.objects=data;}else{
+      state.objects=Array.isArray(data.objects)?data.objects:[];
+      state.total=Math.max(1,Math.min(240,Number(data.total)||48));
+      state.fps=Math.max(1,Math.min(60,Number(data.fps)||24));
+    }
+    state.frame=Math.max(1,Math.min(state.total,state.frame));
+    $('fpsInput').value=state.fps;state.selected=null;
+    render();updateInspector();updateTimeline();updateHistoryControls();
+  }
+  function undo(){
+    if(!state.history.length)return;
+    state.future.push(historyState());restore(state.history.pop());
+    toast('Undo · change reverted');
+  }
+  function redo(){
+    if(!state.future.length)return;
+    state.history.push(historyState());if(state.history.length>100)state.history.shift();
+    restore(state.future.pop());toast('Redo · change restored');
+  }
   function pose(o){return Engine.evaluateObject(o,state.frame);}
   function normalizeLayerObject(object,index=0){const o=Engine.normalizeObject(object);o.name=typeof o.name==='string'&&o.name.trim()?o.name:(o.type||'Object')+' '+(index+1);o.visible=o.visible!==false;o.locked=o.locked===true;return o;}
   function drawObject(o,target=ctx,selected=false){
@@ -320,15 +349,15 @@
     toast('Onion Skin '+(state.onionSkin?'enabled':'disabled'));
   });
   $('playBtn').addEventListener('click',()=>play());$('firstFrameBtn').addEventListener('click',()=>setFrame(1));$('lastFrameBtn').addEventListener('click',()=>setFrame(state.total));$('prevFrameBtn').addEventListener('click',()=>setFrame(state.frame-1));$('nextFrameBtn').addEventListener('click',()=>setFrame(state.frame+1));
-  $('addFrameBtn').addEventListener('click',()=>{state.total=Math.min(240,state.total+1);setFrame(state.total);toast('Frame '+state.total+' added');});
-  $('fpsInput').addEventListener('change',e=>{state.fps=Math.max(1,Math.min(60,+e.target.value||24));e.target.value=state.fps;if(state.playing){stop();play();}});
+  $('addFrameBtn').addEventListener('click',()=>{if(state.total>=240)return;snapshot();state.total=Math.min(240,state.total+1);setFrame(state.total);updateHistoryControls();toast('Frame '+state.total+' added');});
+  $('fpsInput').addEventListener('change',e=>{const next=Math.max(1,Math.min(60,+e.target.value||24));if(next!==state.fps){snapshot();state.fps=next;}e.target.value=state.fps;if(state.playing){stop();play();}updateTimeline();updateHistoryControls();});
   $('exportBtn').addEventListener('click',()=>{const a=document.createElement('a');a.download='motionforge-frame-'+state.frame+'.png';a.href=canvas.toDataURL('image/png');a.click();toast('PNG frame exported');});
   function projectData(){return{format:'MotionForge2D',version:2,width:canvas.width,height:canvas.height,fps:state.fps,totalFrames:state.total,currentFrame:state.frame,objects:state.objects};}
   $('saveProjectBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='motionforge-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('saveState').textContent='Saved locally';toast('Animation project saved');});
   $('openProjectBtn').addEventListener('click',()=>$('projectFileInput').click());
-  $('projectFileInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='MotionForge2D'||!Array.isArray(data.objects))throw Error('Invalid project');stop();state.objects=data.objects.map((o,i)=>normalizeLayerObject(o,i));state.fps=Math.max(1,Math.min(60,Math.floor(Number(data.fps)||24)));state.total=Math.max(1,Math.min(240,Math.floor(Number(data.totalFrames)||48)));state.frame=Math.max(1,Math.min(state.total,Math.floor(Number(data.currentFrame)||1)));$('fpsInput').value=state.fps;state.history=[];state.future=[];state.selected=null;render();updateInspector();updateTimeline();$('saveState').textContent=file.name;toast('Project opened');}catch(err){toast('Could not open this project file');}e.target.value='';});
-  $('newProjectBtn').addEventListener('click',()=>{if(state.objects.length&&!confirm('Start a new project? Unsaved changes will be lost.'))return;stop();state.objects=[];state.history=[];state.future=[];state.selected=null;state.frame=1;state.total=48;render();updateInspector();updateTimeline();$('saveState').textContent='Local project';toast('New project ready');});
+  $('projectFileInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='MotionForge2D'||!Array.isArray(data.objects))throw Error('Invalid project');stop();state.objects=data.objects.map((o,i)=>normalizeLayerObject(o,i));state.fps=Math.max(1,Math.min(60,Math.floor(Number(data.fps)||24)));state.total=Math.max(1,Math.min(240,Math.floor(Number(data.totalFrames)||48)));state.frame=Math.max(1,Math.min(state.total,Math.floor(Number(data.currentFrame)||1)));$('fpsInput').value=state.fps;state.history=[];state.future=[];state.selected=null;updateHistoryControls();render();updateInspector();updateTimeline();$('saveState').textContent=file.name;toast('Project opened');}catch(err){toast('Could not open this project file');}e.target.value='';});
+  $('newProjectBtn').addEventListener('click',()=>{if(state.objects.length&&!confirm('Start a new project? Unsaved changes will be lost.'))return;stop();state.objects=[];state.history=[];state.future=[];state.selected=null;state.frame=1;state.total=48;state.fps=24;$('fpsInput').value=24;updateHistoryControls();render();updateInspector();updateTimeline();$('saveState').textContent='Local project';toast('New project ready');});
   $('timelineScroll').addEventListener('click',e=>{if(e.target.classList.contains('keyframe'))return;const r=$('timelineScroll').getBoundingClientRect();setFrame(Math.floor((e.clientX-r.left+$('timelineScroll').scrollLeft)/28)+1);});
-  document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.code==='Space'){e.preventDefault();if(state.playing)stop();else play();}if(e.key==='Delete'||e.key==='Backspace')$('deleteObjectBtn').click();if(e.ctrlKey&&e.key.toLowerCase()==='z'){e.preventDefault();undo();}if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}if(e.key.toLowerCase()==='i')addKeyframe();const keys={v:'select',p:'pencil',r:'rect',o:'ellipse',l:'line',t:'text'};if(keys[e.key.toLowerCase()])selectTool(keys[e.key.toLowerCase()]);});
-  render();updateInspector();updateTimeline();selectTool('select');
+  document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName)||document.activeElement.isContentEditable)return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return;}if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return;}if(e.code==='Space'){e.preventDefault();if(state.playing)stop();else play();}if(e.key==='Delete'||e.key==='Backspace')$('deleteObjectBtn').click();if(e.key.toLowerCase()==='i')addKeyframe();const keys={v:'select',p:'pencil',r:'rect',o:'ellipse',l:'line',t:'text'};if(keys[e.key.toLowerCase()])selectTool(keys[e.key.toLowerCase()]);});
+  render();updateInspector();updateTimeline();updateHistoryControls();selectTool('select');
 })();
