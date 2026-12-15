@@ -17,3 +17,115 @@
 .transform-grid input{width:100%;min-width:0;background:#20232e;border:1px solid #3a3e4d;border-radius:4px;padding:7px;color:#e3e3ed;font:10px var(--mono)}
 .transform-grid input:disabled{opacity:.35;cursor:not-allowed}
 .transform-help{margin:8px 0 0;color:#777c90;font-size:9px;line-height:1.55}
+
+
+/* MotionForge 2D — touch-first responsive workspace */
+.mobile-dock,.mobile-inspector-close{display:none}
+button,input{font:inherit}
+button{ -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+@media (max-width: 760px){
+  html,body{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;overscroll-behavior:none}
+  .app-shell{height:100vh;height:100dvh;min-height:0;grid-template-rows:54px minmax(0,1fr) 190px 64px;overflow:hidden}
+  .topbar{height:54px;padding:0 12px;gap:8px;justify-content:space-between}
+  .brand{min-width:0;gap:8px}
+  .brand-mark{width:27px;height:27px;flex:0 0 27px}
+  .brand-name{font-size:10px;letter-spacing:1.1px}
+  .brand-name small{font-size:7px;letter-spacing:1.5px}
+  .project-meta{min-width:0;flex:1;justify-content:flex-end;gap:6px}
+  .project-name{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+  .saved-state{display:none}
+  .live-dot{width:6px;height:6px}
+  .top-actions{gap:5px}
+  .top-actions .btn{padding:7px 8px;font-size:10px}
+  #newProjectBtn,#openProjectBtn{display:none}
+  #saveProjectBtn{font-size:0;width:32px;height:32px;padding:0}
+  #saveProjectBtn:after{content:"↓";font-size:17px}
+  #exportBtn{font-size:0;width:34px;height:32px;padding:0}
+  #exportBtn span{font-size:17px;margin:0}
+  .workspace{display:block;position:relative;min-height:0;height:100%;overflow:hidden}
+  .tool-rail{display:none}
+  .center-stage{height:100%;min-height:0}
+  .stage-toolbar{height:42px;flex:0 0 42px;padding:0 10px}
+  .breadcrumb{font-size:8px}
+  .stage-controls{gap:5px}
+  .stage-controls .icon-btn{width:32px;height:30px;font-size:17px}
+  .zoom-label{font-size:9px;margin:0 2px}
+  .onion-skin-btn{font-size:0!important;width:32px;height:30px;padding:0!important;position:relative}
+  .onion-skin-btn:before{content:"◌";font-size:17px}
+  .canvas-wrap{min-height:0;padding:12px 7px 22px}
+  .canvas-board{width:96%;max-width:100%;flex:0 0 auto;aspect-ratio:16/9}
+  .canvas-hint{bottom:8px;font-size:8px;text-align:center;width:100%}
+  .stage-footer{height:23px;flex:0 0 23px;padding:0 9px;font-size:8px}
+  .inspector{display:none;position:fixed;z-index:30;left:8px;right:8px;bottom:72px;top:auto;max-height:min(68dvh,620px);border:1px solid #44485c;border-radius:16px 16px 10px 10px;padding:16px 16px 22px;box-shadow:0 18px 70px #000b;overflow:auto;background:#191c27}
+  body.inspector-open .inspector{display:block}
+  .mobile-inspector-close{display:block;margin-left:auto;border:0;background:#292d3a;color:#fff;border-radius:8px;width:32px;height:32px;font-size:22px;line-height:1}
+  .panel-heading{position:sticky;top:-16px;background:#191c27;z-index:2;padding:4px 0 12px;margin-bottom:8px}
+  .property-section{padding:13px 0}
+  .field-label{font-size:11px}
+  .color-control{height:40px}
+  .transform-grid{gap:10px}
+  .transform-grid input{height:38px;font-size:13px;padding:8px}
+  .layer-list{max-height:180px}
+  .layer-row{min-height:40px}
+  .layer-action{width:34px;flex-basis:34px;height:34px;font-size:14px}
+  .layer-name{font-size:12px}
+  .timeline-panel{min-height:0;height:190px;overflow:hidden}
+  .timeline-header{height:54px;flex:0 0 54px;padding:0 9px;gap:8px;justify-content:space-between}
+  .timeline-title{min-width:0;gap:6px}
+  .timeline-title h2{font-size:11px}
+  .timeline-title .eyebrow{font-size:7px}
+  .timeline-icon{font-size:16px}
+  .playback-controls{gap:3px}
+  .transport-btn{width:27px;height:29px;font-size:10px}
+  .play-btn{width:31px;height:31px}
+  .transport-divider{margin:0 2px;height:16px}
+  .timecode{font-size:9px;letter-spacing:0}
+  .timeline-actions{margin:0;gap:5px}
+  .fps-control{font-size:8px}
+  .fps-control input{width:32px;padding:5px 2px;font-size:10px}
+  #addFrameBtn{display:none}
+  #addKeyframeBtn{font-size:0;width:31px;height:31px;padding:0}
+  #addKeyframeBtn:after{content:"◆";font-size:13px}
+  .timeline-body{grid-template-columns:0 minmax(0,1fr);min-height:0}
+  .track-labels{display:none}
+  .timeline-scroll{min-width:0;overflow:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+  .ruler-tick{width:24px}
+  .track-lane{background-size:24px 100%;background-image:linear-gradient(90deg,transparent 23px,#282c39 24px)}
+  .timeline-footer{height:23px;flex:0 0 23px;padding:0 8px;font-size:7px}
+  .timeline-footer span:nth-child(2){display:none}
+  .mobile-dock{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:#151720;border-top:1px solid #343847;min-width:0;overflow:hidden}
+  .mobile-tool-strip,.mobile-dock-actions{display:flex;align-items:center;gap:5px;min-width:0}
+  .mobile-tool-strip{flex:1;overflow-x:auto;scrollbar-width:none}
+  .mobile-tool-strip::-webkit-scrollbar{display:none}
+  .mobile-tool,.mobile-dock-actions button{flex:0 0 40px;width:40px;height:42px;border:1px solid transparent;border-radius:10px;background:#20232e;color:#b9bbca;font-size:19px}
+  .mobile-tool.active{background:#302b4d;border-color:#7164c2;color:#d0c8ff}
+  .mobile-dock-actions{border-left:1px solid #363a49;padding-left:7px}
+  .mobile-dock-actions button{width:35px;flex-basis:35px;height:38px;font-size:17px}
+  .mobile-dock-actions button.dock-active{background:#302b4d;color:#d0c8ff}
+  body.timeline-collapsed .app-shell{grid-template-rows:54px minmax(0,1fr) 0 64px}
+  body.timeline-collapsed .timeline-panel{height:0;border:0;display:none}
+  body.timeline-collapsed #mobileTimelineBtn{background:#20232e;color:#85899a}
+  body.inspector-open .mobile-dock{filter:brightness(.75)}
+  .toast{bottom:76px;max-width:calc(100vw - 28px);text-align:center;white-space:normal}
+}
+@media (max-width:390px){
+  .project-name{max-width:78px}
+  .topbar{padding:0 8px}
+  .mobile-tool,.mobile-dock-actions button{flex-basis:35px;width:35px}
+  .mobile-tool-strip,.mobile-dock-actions{gap:4px}
+  .timeline-header{gap:4px}
+  .timeline-title{display:none}
+  .transport-btn{width:25px}
+  .timecode{font-size:8px}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:900px){
+  .app-shell{grid-template-rows:44px minmax(0,1fr) 132px 54px}
+  .topbar{height:44px}
+  .timeline-panel{height:132px}
+  .timeline-header{height:43px;flex-basis:43px}
+  .stage-toolbar{height:35px;flex-basis:35px}
+  .mobile-dock{padding-top:4px;padding-bottom:4px}
+  .mobile-tool,.mobile-dock-actions button{height:34px}
+  .inspector{bottom:60px;max-height:75dvh}
+  body.timeline-collapsed .app-shell{grid-template-rows:44px minmax(0,1fr) 0 54px}
+}
