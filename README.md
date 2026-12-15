@@ -1,25 +1,29 @@
 # MotionForge 2D
 
-A browser-based starting point for an independent 2D animation studio.
+A browser-based prototype for an independent 2D animation studio.
 
-## Current prototype
+## Animation core (version 0.2)
+
+- Per-object keyframe tracks
+- Frame-based transform keyframes: position (X/Y), width, height, rotation, and opacity
+- Linear interpolation between keys, plus ease-in, ease-out, and ease-in-out interpolation modes in the engine API
+- Deterministic frame evaluation and real-time playback driven by requestAnimationFrame
+- Drag a selected object to create/update a transform keyframe at the current frame
+- Select an object and press **◆ Keyframe** (or the **I** key) to record its current transform
+- Click a diamond in the selected object's keyframe lane to jump to that frame
+- JSON project save/open preserves keyframes
+
+## Drawing and editing
 
 - Canvas drawing tools: select, pencil, rectangle, ellipse, line, and text
 - Fill and stroke colors, stroke width, and opacity controls
+- Object selection and repositioning
 - Undo and redo
-- Frame timeline with playhead, frame stepping, and FPS setting
-- Basic playback preview timeline
-- Export the current canvas as PNG
-- Save and reopen projects as JSON files
+- Frame stepping, FPS setting, and PNG frame export
 
 ## Run locally
 
-No build step or package installation is required.
-
-1. Clone or download this repository.
-2. Open `index.html` in a modern browser.
-
-For a local development server, run:
+No build step or package installation is required. Open `index.html` in a modern browser, or run:
 
 ```bash
 python -m http.server 8000
@@ -27,18 +31,10 @@ python -m http.server 8000
 
 Then visit http://localhost:8000.
 
-## Current scope and next milestones
+## Current limitations
 
-This is an early functional prototype, not yet a production animation engine. The timeline currently provides frame navigation and playback timing; it does not yet interpolate animated properties or export video/GIF.
-
-Planned development:
-1. Object model, selection transforms, and robust editing history
-2. Real per-layer tracks and keyframe interpolation
-3. Scene and asset management
-4. Onion skinning, rigging, and reusable character assets
-5. GIF/video rendering and export pipeline
-6. Automated tests, accessibility, and desktop packaging
+This is an early animation core, not yet a production-grade animation package. The current editor interpolates object transforms; it does not yet provide skeletal/character rigging, multi-scene editing, onion skinning, audio, video/GIF rendering, or a full property-channel editor. Those are planned milestones.
 
 ## Project format
 
-Projects are JSON files with the `MotionForge2D` format identifier. The format is versioned to support future migrations.
+JSON files use the `MotionForge2D` format identifier and version 2. Earlier version 1 projects are upgraded in memory by creating a starting keyframe for each existing object.
