@@ -20,7 +20,25 @@
     if(o.type==='ellipse'){target.beginPath();target.ellipse(o.x+o.w/2,o.y+o.h/2,Math.abs(o.w/2),Math.abs(o.h/2),0,0,Math.PI*2);target.fill();target.stroke();}
     if(o.type==='text'){target.font='bold 34px Manrope,sans-serif';target.fillText(o.text||'Text',o.x,o.y);}
     target.restore();
-    if(selected){target.save();target.setLineDash([5,4]);target.strokeStyle='#6f5ff0';target.lineWidth=1;target.strokeRect(o.x-6,o.y-6,(o.w||40)+12,(o.h||40)+12);target.restore();}
+    if(selected){
+      if(['rect','ellipse','text'].includes(o.type)){
+        const left=Math.min(o.x,o.x+(o.w||0)),right=Math.max(o.x,o.x+(o.w||0));
+        const top=Math.min(o.y,o.y+(o.h||0)),bottom=Math.max(o.y,o.y+(o.h||0));
+        const cx=(left+right)/2,cy=(top+bottom)/2;
+        target.save();target.translate(cx,cy);target.rotate((o.rotation||0)*Math.PI/180);
+        target.setLineDash([5,4]);target.strokeStyle='#6f5ff0';target.lineWidth=1;
+        target.strokeRect(left-cx-5,top-cy-5,(right-left)+10,(bottom-top)+10);
+        target.setLineDash([]);
+        const handles=[['nw',left,top],['n',cx,top],['ne',right,top],['e',right,cy],['se',right,bottom],['s',cx,bottom],['sw',left,bottom],['w',left,cy]];
+        target.beginPath();target.moveTo(0,top-cy-5);target.lineTo(0,top-cy-23);target.stroke();
+        handles.forEach(([,hx,hy])=>{target.beginPath();target.arc(hx-cx,hy-cy,5,0,Math.PI*2);target.fillStyle='#f7f5ff';target.fill();target.strokeStyle='#6f5ff0';target.stroke();});
+        target.beginPath();target.arc(0,top-cy-23,5,0,Math.PI*2);target.fillStyle='#b9adff';target.fill();target.strokeStyle='#6f5ff0';target.stroke();
+        target.restore();
+      }else{
+        target.save();target.setLineDash([5,4]);target.strokeStyle='#6f5ff0';target.lineWidth=1;
+        target.strokeRect(o.x-6,o.y-6,(o.w||40)+12,(o.h||40)+12);target.restore();
+      }
+    }
   }
   function render(){
     ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -77,6 +95,35 @@
     return q.x>=left-pad&&q.x<=right+pad&&q.y>=top-pad&&q.y<=bottom+pad;
   }
   function selectTool(tool){state.tool=tool;document.querySelectorAll('.tool-btn[data-tool],.mobile-tool[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));$('activeToolName').textContent=tool.toUpperCase();canvas.style.cursor=tool==='select'?'default':tool==='text'?'text':'crosshair';}
+  function selectionHandle(p,o){
+    if(!['rect','ellipse','text'].includes(o.type))return null;
+    const q=localPoint(p,o),left=Math.min(o.x,o.x+(o.w||0)),right=Math.max(o.x,o.x+(o.w||0));
+    const top=Math.min(o.y,o.y+(o.h||0)),bottom=Math.max(o.y,o.y+(o.h||0)),cx=(left+right)/2;
+    const points=[['nw',left,top],['n',cx,top],['ne',right,top],['e',right,(top+bottom)/2],['se',right,bottom],['s',cx,bottom],['sw',left,bottom],['w',left,(top+bottom)/2],['rotate',cx,top-23]];
+    for(const [name,x,y] of points)if(Math.hypot(q.x-x,q.y-y)<=10)return name;
+    return null;
+  }
+  function transformPreview(d,p){
+    const o=d.origin,mode=d.mode;
+    if(mode==='move'){
+      const dx=p.x-d.start.x,dy=p.y-d.start.y;
+      return{x:o.x+dx,y:o.y+dy};
+    }
+    if(mode==='rotate'){
+      const cx=o.x+(o.w||0)/2,cy=o.y+(o.h||0)/2;
+      const a0=Math.atan2(d.start.y-cy,d.start.x-cx),a1=Math.atan2(p.y-cy,p.x-cx);
+      return{rotation:(o.rotation||0)+(a1-a0)*180/Math.PI};
+    }
+    const start=localPoint(d.start,o),current=localPoint(p,o);
+    const left=Math.min(o.x,o.x+o.w),right=Math.max(o.x,o.x+o.w);
+    const top=Math.min(o.y,o.y+o.h),bottom=Math.max(o.y,o.y+o.h);
+    let x=left,y=top,w=right-left,h=bottom-top;
+    if(mode.includes('w')){const fixed=right;x=Math.min(current.x,fixed);w=Math.max(2,fixed-current.x);}
+    if(mode.includes('e')){const fixed=left;x=fixed;w=Math.max(2,current.x-fixed);}
+    if(mode.includes('n')){const fixed=bottom;y=Math.min(current.y,fixed);h=Math.max(2,fixed-current.y);}
+    if(mode.includes('s')){const fixed=top;y=fixed;h=Math.max(2,current.y-fixed);}
+    return{x,y,w,h};
+  }
   let activePointerId=null;
   function pointerDown(e){
     if(activePointerId!==null)return;
@@ -87,9 +134,15 @@
     try{canvas.setPointerCapture(e.pointerId);}catch(_error){}
     const p=point(e);
     if(state.tool==='select'){
+      const selectedRaw=state.objects.find(raw=>raw.id===state.selected&&raw.visible!==false&&!raw.locked);
+      const selectedPose=selectedRaw&&pose(selectedRaw),handle=selectedPose&&selectionHandle(p,selectedPose);
+      if(selectedRaw&&handle){
+        state.drag={id:selectedRaw.id,mode:handle==='rotate'?'rotate':handle,start:p,origin:clone(selectedPose),preview:null};
+        updateInspector();render();return;
+      }
       const found=[...state.objects].reverse().find(raw=>raw.visible!==false&&!raw.locked&&hit(p,pose(raw)));
       state.selected=found?.id??null;
-      if(found){const current=pose(found);state.drag={id:found.id,start:p,origin:{x:current.x,y:current.y},preview:null};}
+      if(found){const current=pose(found);state.drag={id:found.id,mode:'move',start:p,origin:clone(current),preview:null};}
       updateInspector();render();updateTimeline();return;
     }
     if(state.tool==='text'){
@@ -110,7 +163,7 @@
   function pointerMove(e){
     if(activePointerId!==null&&e.pointerId!==activePointerId)return;
     const p=point(e);$('cursorPosition').textContent='X: '+Math.round(p.x)+'   Y: '+Math.round(p.y);
-    if(state.drag){const dx=p.x-state.drag.start.x,dy=p.y-state.drag.start.y;state.drag.preview={x:state.drag.origin.x+dx,y:state.drag.origin.y+dy};render();return;}
+    if(state.drag){state.drag.preview=transformPreview(state.drag,p);render();return;}
     if(!state.drawing)return;
     const o=state.drawing;
     if(o.type==='pencil'){
@@ -129,13 +182,17 @@
       if(d.preview){
         const raw=state.objects.find(o=>o.id===d.id);
         if(raw){
-          const current=pose(raw),moved={...current,...d.preview},dx=moved.x-current.x,dy=moved.y-current.y;
-          if(Math.abs(dx)>.01||Math.abs(dy)>.01){
+          const current=pose(raw),updatedPose={...current,...d.preview};
+          const changed=['x','y','w','h','rotation'].some(k=>Math.abs((updatedPose[k]||0)-(current[k]||0))>.01);
+          if(changed){
             snapshot();
             state.objects=state.objects.map(o=>{
               if(o.id!==d.id)return o;
-              const updated=Engine.recordKeyframe(o,state.frame,moved);
-              if(updated.type==='pencil'&&Array.isArray(updated.points))updated.points=updated.points.map(p=>({x:p.x+dx,y:p.y+dy}));
+              const updated=Engine.recordKeyframe(o,state.frame,updatedPose);
+              if(d.mode==='move'&&updated.type==='pencil'&&Array.isArray(updated.points)){
+                const dx=updatedPose.x-current.x,dy=updatedPose.y-current.y;
+                updated.points=updated.points.map(point=>({x:point.x+dx,y:point.y+dy}));
+              }
               return updated;
             });
           }
