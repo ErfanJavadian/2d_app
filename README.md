@@ -102,3 +102,13 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 - Character assets are stored in the project asset registry and restored when a project is reopened.
 - Inserting a character places its parts onto the animation canvas as separate editable objects, ready for later rigging workflows.
 - This is layered character artwork, not yet a bone rig, IK controller, facial-expression system, or linked character animation rig.
+
+
+## Bone Rigging 1.0
+
+- Adds a dedicated hierarchical rigging engine with stable bone IDs, local transforms, parent-child relationships, and strict validation for missing parents, duplicate IDs, self-parenting, and cycles.
+- Character Studio can create a starter skeleton, add bones, edit local position/length/angle, change parent relationships, select bones, and bind/unbind body parts.
+- Rigid-part attachments preserve each part's local offset and rotation; moving or rotating a parent bone propagates through its descendants and attached parts in the live character preview.
+- Rig data and per-part attachment offsets are stored inside character assets and survive project save/load through the existing asset registry.
+- Legacy character assets without a rig remain loadable; users can create a skeleton for them from Character Studio.
+- This milestone is rigid-part skinning and manual bone posing. It does not yet include inverse kinematics, deformation/mesh skinning, or bone animation tracks in the main timeline.
