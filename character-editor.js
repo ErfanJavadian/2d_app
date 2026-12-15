@@ -30,17 +30,19 @@
   if(!a||a.type!=='character'||!Array.isArray(a.parts))return null;
   return {id:typeof a.id==='string'?a.id:makeId(),type:'character',name:typeof a.name==='string'?a.name.slice(0,80):'Character',
    width:Math.max(1,Math.min(2000,Number(a.width)||300)),height:Math.max(1,Math.min(2000,Number(a.height)||360)),
-   parts:a.parts.slice(0,200).map(cleanPart),faceBase:Array.isArray(a.faceBase)?a.faceBase.slice(0,40).map(cleanPart):a.parts.filter(p=>/eye|mouth/i.test(p.name||'')).map(cleanPart),expression:['neutral','happy','surprised'].includes(a.expression)?a.expression:'neutral'};
+   parts:a.parts.slice(0,200).map(cleanPart),faceBase:Array.isArray(a.faceBase)?a.faceBase.slice(0,40).map(cleanPart):a.parts.filter(p=>/eye|mouth/i.test(p.name||'')).map(cleanPart),expression:['neutral','happy','surprised'].includes(a.expression)?a.expression:'neutral',rig:a.rig?window.MotionForgeRigging.normalizeRig(a.rig):null,attachments:a.attachments&&typeof a.attachments==='object'?clone(a.attachments):{}};
  }
  function init(options){
   const root=document.getElementById('characterStudio');if(!root)return null;
-  let assets=(options.getAssets?.()||[]).map(cleanAsset).filter(Boolean),asset=null,selected=null;
+  let assets=(options.getAssets?.()||[]).map(cleanAsset).filter(Boolean),asset=null,selected=null,selectedBone=null;
   root.innerHTML=`
    <div class="character-dialog" role="dialog" aria-modal="true" aria-labelledby="characterTitle">
     <header class="character-head"><div><span class="eyebrow">MOTIONFORGE / ASSET WORKSHOP</span><h2 id="characterTitle">Character Studio</h2></div><button class="character-close" data-action="close" aria-label="Close">×</button></header>
     <div class="character-toolbar"><label>Character library <select data-field="library"><option value="">New character</option></select></label><button data-action="new">New template</button><button data-action="add-ellipse">+ Ellipse part</button><button data-action="add-rect">+ Rect part</button><label class="character-expression-label">Face <select data-field="expression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="surprised">Surprised</option></select></label><span class="character-spacer"></span><button class="character-primary" data-action="save">Save asset</button><button class="character-insert" data-action="insert">Insert into canvas</button></div>
     <div class="character-workspace">
-     <aside class="character-parts"><div class="character-section-title">BODY PARTS <span data-role="part-count">0</span></div><div class="character-part-list" data-role="parts"></div><button class="character-remove" data-action="remove">Remove selected part</button><p>Each part is an independent editable vector object. Arrange front-to-back using the arrows.</p></aside>
+     <aside class="character-parts"><div class="character-section-title">BODY PARTS <span data-role="part-count">0</span></div><div class="character-part-list" data-role="parts"></div><button class="character-remove" data-action="remove">Remove selected part</button>
+      <section class="rig-panel"><div class="character-section-title">SKELETON / RIG</div><button data-action="create-rig">Create skeleton</button><button data-action="add-bone">＋ Add bone</button><div class="rig-bone-list" data-role="bones"></div><label>Bone name<input data-field="bone-name" type="text" maxlength="48"></label><div class="character-number-grid"><label>Local X<input data-field="bone-x" type="number"></label><label>Local Y<input data-field="bone-y" type="number"></label><label>Length<input data-field="bone-length" type="number" min="0"></label><label>Angle °<input data-field="bone-angle" type="number"></label></div><label>Parent bone<select data-field="bone-parent"></select></label><button data-action="bind-part">Bind selected part to bone</button><button data-action="unbind-part">Unbind selected part</button><p class="character-note" data-role="rig-status">Create a skeleton, select a bone, then bind a body part.</p></section>
+      <p>Each part is an independent editable vector object. Arrange front-to-back using the arrows.</p></aside>
      <section class="character-preview"><div class="character-preview-top"><span>LIVE PREVIEW</span><span data-role="dimensions">300 × 360</span></div><canvas data-role="preview" width="420" height="480"></canvas><div class="character-preview-foot">Character parts · vector preview</div></section>
      <aside class="character-properties"><div class="character-section-title">PART INSPECTOR</div>
       <label>Part name<input data-field="name" type="text" maxlength="48"></label>
@@ -70,7 +72,7 @@
    const ox=(preview.width-(asset?.width||300)*scale)/2,oy=(preview.height-(asset?.height||360)*scale)/2;
    ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);
    ctx.strokeStyle='#ffffff18';ctx.lineWidth=1/scale;ctx.strokeRect(0,0,asset?.width||300,asset?.height||360);
-   parts().filter(p=>p.visible).slice().sort((a,b)=>a.order-b.order).forEach(p=>{
+   parts().filter(p=>p.visible).slice().sort((a,b)=>a.order-b.order).forEach(raw=>{\n    const p=asset?.rig&&asset.attachments?.[raw.id]?window.MotionForgeRigging.transformPart(raw,asset.rig,asset.attachments):raw;
     const cx=p.x+p.w/2,cy=p.y+p.h/2;ctx.save();ctx.translate(cx,cy);ctx.rotate(p.rotation*Math.PI/180);ctx.globalAlpha=p.opacity;
     ctx.fillStyle=p.fill;ctx.strokeStyle=p.stroke;ctx.lineWidth=p.width;
     if(p.type==='rect'){ctx.beginPath();ctx.rect(-p.w/2,-p.h/2,p.w,p.h);ctx.fill();if(p.width)ctx.stroke();}
@@ -78,7 +80,7 @@
     if(p.id===selected){ctx.globalAlpha=1;ctx.setLineDash([4/scale,3/scale]);ctx.strokeStyle='#a99cff';ctx.lineWidth=1.5/scale;ctx.strokeRect(-p.w/2-3/scale,-p.h/2-3/scale,p.w+6/scale,p.h+6/scale);}
     ctx.restore();
    });
-   ctx.restore();$('[data-role="dimensions"]').textContent=(asset?.width||300)+' × '+(asset?.height||360);
+   if(asset?.rig){const globals=window.MotionForgeRigging.globals(asset.rig);globals.forEach((g,bid)=>{const bone=asset.rig.bones.find(b=>b.id===bid);if(!bone.visible)return;ctx.beginPath();ctx.moveTo(g.x,g.y);ctx.lineTo(g.endX,g.endY);ctx.lineWidth=(bid===selectedBone?5:3)/scale;ctx.strokeStyle=bid===selectedBone?'#ffe08a':'#77d8ff';ctx.stroke();ctx.beginPath();ctx.arc(g.x,g.y,(bid===selectedBone?6:4)/scale,0,Math.PI*2);ctx.fillStyle=bid===selectedBone?'#ffe08a':'#77d8ff';ctx.fill();ctx.beginPath();ctx.arc(g.endX,g.endY,3/scale,0,Math.PI*2);ctx.fill();});}\n   ctx.restore();$('[data-role="dimensions"]').textContent=(asset?.width||300)+' × '+(asset?.height||360);
   }
   function renderParts(){
    const host=$('[data-role="parts"]');host.innerHTML='';
@@ -97,8 +99,9 @@
    $('[data-action="remove"]').disabled=!p;
    $('[data-action="back"]').disabled=!p; $('[data-action="front"]').disabled=!p;
   }
-  function render(){renderParts();renderInspector();field('expression').value=asset?.expression||'neutral';draw();}
-  function makeAsset(){const parts=defaults();return{id:makeId(),type:'character',name:'New Character',width:300,height:360,parts,faceBase:parts.filter(p=>/eye|mouth/i.test(p.name)),expression:'neutral'};}
+  function renderRig(){const host=$('[data-role="bones"]');host.innerHTML='';const rig=asset?.rig;if(!rig){host.textContent='No skeleton yet.';return;}rig.bones.forEach(b=>{const row=document.createElement('button');row.className='rig-bone'+(b.id===selectedBone?' selected':'');row.textContent=(b.parentId?'↳ ':'● ')+b.name;row.addEventListener('click',()=>{selectedBone=b.id;render();});host.append(row);});const bone=rig.bones.find(b=>b.id===selectedBone);const parent=field('bone-parent');parent.innerHTML='<option value="">Root bone</option>';rig.bones.filter(b=>b.id!==selectedBone).forEach(b=>{const op=document.createElement('option');op.value=b.id;op.textContent=b.name;parent.append(op);});['name','x','y','length','angle'].forEach(k=>{const el=field('bone-'+k);el.disabled=!bone;if(bone)el.value=k==='name'?bone.name:bone[k];});parent.disabled=!bone;if(bone)parent.value=bone.parentId||'';$('[data-action="bind-part"]').disabled=!bone||!current();$('[data-action="unbind-part"]').disabled=!current()||!asset?.rig?.bindings?.[selected];$('[data-role="rig-status"]').textContent=bone?(current()?'Selected bone: '+bone.name+' · bind selected part to attach it.':'Selected bone: '+bone.name+' · choose a part to bind.'):'Select or create a bone. Rigid attachments follow parent-child transforms.';}
+  function render(){renderParts();renderInspector();renderRig();field('expression').value=asset?.expression||'neutral';draw();}
+  function makeAsset(){const parts=defaults();return{id:makeId(),type:'character',name:'New Character',width:300,height:360,parts,faceBase:parts.filter(p=>/eye|mouth/i.test(p.name)),expression:'neutral',rig:window.MotionForgeRigging.createRig(),attachments:{}};}
   function applyExpression(value){if(!asset)return;const base=asset.faceBase||[];base.forEach(original=>{const p=parts().find(x=>x.id===original.id);if(p)Object.assign(p,clone(original));});const mouth=parts().find(p=>/mouth/i.test(p.name)),eyes=parts().filter(p=>/eye/i.test(p.name));if(value==='happy'){if(mouth)Object.assign(mouth,{type:'ellipse',x:138,y:76,w:26,h:13,fill:'#a84d5a',stroke:'#a84d5a',width:1});eyes.forEach(p=>{p.y+=3;p.h=Math.max(4,p.h*.55);});}else if(value==='surprised'){if(mouth)Object.assign(mouth,{type:'ellipse',x:143,y:75,w:16,h:22,fill:'#7c3547',stroke:'#342d38',width:1});eyes.forEach(p=>{p.y-=2;p.h*=1.3;});}asset.expression=value;field('expression').value=value;render();}
   function addPart(type){
    if(!asset)asset=makeAsset();
@@ -118,19 +121,23 @@
    save();options.onInsert?.(clone(asset));close();
   }
   function close(){root.classList.remove('open');root.setAttribute('aria-hidden','true');}
-  function open(){root.classList.add('open');root.setAttribute('aria-hidden','false');if(!asset)asset=assets[0]?clone(assets[0]):makeAsset();selected=asset.parts[0]?.id||null;refreshLibrary();render();}
+  function open(){root.classList.add('open');root.setAttribute('aria-hidden','false');if(!asset)asset=assets[0]?clone(assets[0]):makeAsset();selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;refreshLibrary();render();}
   root.addEventListener('click',e=>{
    const button=e.target.closest('[data-action]');if(!button)return;
    const action=button.dataset.action;
    if(action==='close')close();
-   if(action==='new'){asset=makeAsset();selected=asset.parts[0]?.id||null;refreshLibrary();render();}
+   if(action==='new'){asset=makeAsset();selected=asset.parts[0]?.id||null;selectedBone=asset.rig.bones[0]?.id||null;refreshLibrary();render();}
    if(action==='add-ellipse')addPart('ellipse');if(action==='add-rect')addPart('rect');
    if(action==='remove'&&current()){asset.parts=parts().filter(p=>p.id!==selected);selected=asset.parts[0]?.id||null;render();}
    if(action==='save')save();if(action==='insert')insert();
    if(action==='back'&&current()){const p=current(),min=Math.min(...parts().map(x=>x.order));p.order=min-1;render();}
    if(action==='front'&&current()){const p=current(),max=Math.max(...parts().map(x=>x.order));p.order=max+1;render();}
+   if(action==='create-rig'&&asset){asset.rig=window.MotionForgeRigging.createRig();asset.attachments={};selectedBone=asset.rig.bones[0]?.id||null;render();}
+   if(action==='add-bone'&&asset){if(!asset.rig)asset.rig=window.MotionForgeRigging.createRig();const result=window.MotionForgeRigging.addBone(asset.rig,{name:'New bone',parentId:selectedBone});asset.rig=result.rig;selectedBone=result.bone.id;render();}
+   if(action==='bind-part'&&asset?.rig&&current()&&selectedBone){const result=window.MotionForgeRigging.bindPart(asset.rig,current(),selectedBone);asset.rig=result.rig;asset.attachments[current().id]=result.attachment;render();}
+   if(action==='unbind-part'&&asset?.rig&&current()){asset.rig=window.MotionForgeRigging.unbindPart(asset.rig,current().id);delete asset.attachments[current().id];render();}
   });
-  field('library').addEventListener('change',e=>{asset=assets.find(a=>a.id===e.target.value)?clone(assets.find(a=>a.id===e.target.value)):makeAsset();selected=asset.parts[0]?.id||null;render();});
+  field('library').addEventListener('change',e=>{asset=assets.find(a=>a.id===e.target.value)?clone(assets.find(a=>a.id===e.target.value)):makeAsset();selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;render();});
   field('expression').addEventListener('change',e=>applyExpression(e.target.value));
   ['name','type','x','y','w','h','rotation','width','fill','stroke','visible'].forEach(k=>field(k).addEventListener('input',e=>{
    const p=current();if(!p)return;
@@ -140,6 +147,8 @@
    renderParts();draw();
   }));
   field('asset-name').addEventListener('input',e=>{if(asset)asset.name=e.target.value;});
+  ['name','x','y','length','angle'].forEach(k=>field('bone-'+k).addEventListener('change',e=>{const b=asset?.rig?.bones.find(x=>x.id===selectedBone);if(!b)return;b[k]=k==='name'?e.target.value:Number(e.target.value);asset.rig=window.MotionForgeRigging.normalizeRig(asset.rig);render();}));
+  field('bone-parent').addEventListener('change',e=>{if(!asset?.rig||!selectedBone)return;try{asset.rig=window.MotionForgeRigging.setParent(asset.rig,selectedBone,e.target.value||null);render();}catch(err){$('[data-role="rig-status"]').textContent=err.message;renderRig();}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))close();});
   refreshLibrary();render();
   return {open,close,getAssets:()=>clone(assets),setAssets:list=>{assets=(Array.isArray(list)?list:[]).map(cleanAsset).filter(Boolean);if(asset&&!assets.some(a=>a.id===asset.id))asset=null;refreshLibrary();render();}};
