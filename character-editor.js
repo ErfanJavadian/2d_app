@@ -30,7 +30,7 @@
   if(!a||a.type!=='character'||!Array.isArray(a.parts))return null;
   return {id:typeof a.id==='string'?a.id:makeId(),type:'character',name:typeof a.name==='string'?a.name.slice(0,80):'Character',
    width:Math.max(1,Math.min(2000,Number(a.width)||300)),height:Math.max(1,Math.min(2000,Number(a.height)||360)),
-   parts:a.parts.slice(0,200).map(cleanPart)};
+   parts:a.parts.slice(0,200).map(cleanPart),faceBase:Array.isArray(a.faceBase)?a.faceBase.slice(0,40).map(cleanPart):a.parts.filter(p=>/eye|mouth/i.test(p.name||'')).map(cleanPart),expression:['neutral','happy','surprised'].includes(a.expression)?a.expression:'neutral'};
  }
  function init(options){
   const root=document.getElementById('characterStudio');if(!root)return null;
@@ -38,7 +38,7 @@
   root.innerHTML=`
    <div class="character-dialog" role="dialog" aria-modal="true" aria-labelledby="characterTitle">
     <header class="character-head"><div><span class="eyebrow">MOTIONFORGE / ASSET WORKSHOP</span><h2 id="characterTitle">Character Studio</h2></div><button class="character-close" data-action="close" aria-label="Close">×</button></header>
-    <div class="character-toolbar"><label>Character library <select data-field="library"><option value="">New character</option></select></label><button data-action="new">New template</button><button data-action="add-ellipse">+ Ellipse part</button><button data-action="add-rect">+ Rect part</button><span class="character-spacer"></span><button class="character-primary" data-action="save">Save asset</button><button class="character-insert" data-action="insert">Insert into canvas</button></div>
+    <div class="character-toolbar"><label>Character library <select data-field="library"><option value="">New character</option></select></label><button data-action="new">New template</button><button data-action="add-ellipse">+ Ellipse part</button><button data-action="add-rect">+ Rect part</button><label class="character-expression-label">Face <select data-field="expression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="surprised">Surprised</option></select></label><span class="character-spacer"></span><button class="character-primary" data-action="save">Save asset</button><button class="character-insert" data-action="insert">Insert into canvas</button></div>
     <div class="character-workspace">
      <aside class="character-parts"><div class="character-section-title">BODY PARTS <span data-role="part-count">0</span></div><div class="character-part-list" data-role="parts"></div><button class="character-remove" data-action="remove">Remove selected part</button><p>Each part is an independent editable vector object. Arrange front-to-back using the arrows.</p></aside>
      <section class="character-preview"><div class="character-preview-top"><span>LIVE PREVIEW</span><span data-role="dimensions">300 × 360</span></div><canvas data-role="preview" width="420" height="480"></canvas><div class="character-preview-foot">Character parts · vector preview</div></section>
@@ -97,8 +97,9 @@
    $('[data-action="remove"]').disabled=!p;
    $('[data-action="back"]').disabled=!p; $('[data-action="front"]').disabled=!p;
   }
-  function render(){renderParts();renderInspector();draw();}
-  function makeAsset(){return{id:makeId(),type:'character',name:'New Character',width:300,height:360,parts:defaults()};}
+  function render(){renderParts();renderInspector();field('expression').value=asset?.expression||'neutral';draw();}
+  function makeAsset(){const parts=defaults();return{id:makeId(),type:'character',name:'New Character',width:300,height:360,parts,faceBase:parts.filter(p=>/eye|mouth/i.test(p.name)),expression:'neutral'};}
+  function applyExpression(value){if(!asset)return;const base=asset.faceBase||[];base.forEach(original=>{const p=parts().find(x=>x.id===original.id);if(p)Object.assign(p,clone(original));});const mouth=parts().find(p=>/mouth/i.test(p.name)),eyes=parts().filter(p=>/eye/i.test(p.name));if(value==='happy'){if(mouth)Object.assign(mouth,{type:'ellipse',x:138,y:76,w:26,h:13,fill:'#a84d5a',stroke:'#a84d5a',width:1});eyes.forEach(p=>{p.y+=3;p.h=Math.max(4,p.h*.55);});}else if(value==='surprised'){if(mouth)Object.assign(mouth,{type:'ellipse',x:143,y:75,w:16,h:22,fill:'#7c3547',stroke:'#342d38',width:1});eyes.forEach(p=>{p.y-=2;p.h*=1.3;});}asset.expression=value;field('expression').value=value;render();}
   function addPart(type){
    if(!asset)asset=makeAsset();
    const n=parts().length,p={id:partId(),name:(type==='rect'?'Rectangle ':'Ellipse ')+(n+1),type,x:115+(n%4)*8,y:120+(n%5)*8,w:70,h:70,fill:'#8b7cff',stroke:'#342d38',width:2,rotation:0,opacity:1,visible:true,order:n};
@@ -130,6 +131,7 @@
    if(action==='front'&&current()){const p=current(),max=Math.max(...parts().map(x=>x.order));p.order=max+1;render();}
   });
   field('library').addEventListener('change',e=>{asset=assets.find(a=>a.id===e.target.value)?clone(assets.find(a=>a.id===e.target.value)):makeAsset();selected=asset.parts[0]?.id||null;render();});
+  field('expression').addEventListener('change',e=>applyExpression(e.target.value));
   ['name','type','x','y','w','h','rotation','width','fill','stroke','visible'].forEach(k=>field(k).addEventListener('input',e=>{
    const p=current();if(!p)return;
    p[k]=k==='visible'?e.target.checked:k==='type'?e.target.value:['x','y','w','h','rotation','width'].includes(k)?Number(e.target.value):e.target.value;
@@ -142,5 +144,5 @@
   refreshLibrary();render();
   return {open,close,getAssets:()=>clone(assets),setAssets:list=>{assets=(Array.isArray(list)?list:[]).map(cleanAsset).filter(Boolean);if(asset&&!assets.some(a=>a.id===asset.id))asset=null;refreshLibrary();render();}};
  }
- window.MotionForgeCharacterEditor={init,createTemplate:()=>({id:makeId(),type:'character',name:'New Character',width:300,height:360,parts:defaults()}),sanitizeAsset:cleanAsset};
+ window.MotionForgeCharacterEditor={init,createTemplate:()=>{const parts=defaults();return{id:makeId(),type:'character',name:'New Character',width:300,height:360,parts,faceBase:parts.filter(p=>/eye|mouth/i.test(p.name)),expression:'neutral'};},sanitizeAsset:cleanAsset};
 })();
