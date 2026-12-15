@@ -3,3 +3,9 @@
 
 /* Layer management */
 .layer-list{display:flex;flex-direction:column;gap:5px;max-height:230px;overflow:auto}.layer-row{display:flex;align-items:center;gap:3px;padding:4px 5px;border:1px solid transparent;border-radius:5px;background:#1d202b;min-width:0}.layer-row.selected{border-color:#6256a2;background:#29263e}.layer-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;border:0;background:transparent;color:#d2d3df;font:10px var(--sans);padding:5px 3px;cursor:pointer}.layer-action{flex:0 0 23px;width:23px;height:24px;border:0;border-radius:4px;background:transparent;color:#9296a8;cursor:pointer;font-size:11px}.layer-action:hover:not(:disabled){background:#343044;color:#fff}.layer-action:disabled{opacity:.2;cursor:default}.layers-empty,.layers-help{margin:0;color:#777c90;font-size:9px;line-height:1.6}.layers-help{margin-top:8px;font-family:var(--mono)}
+
+
+/* Onion skin controls */
+.onion-skin-btn{white-space:nowrap;padding:6px 9px;font-size:9px}
+.onion-skin-btn.active{border-color:#6e8ca4;background:#263543;color:#c5edff}
+.stage-controls{gap:7px}
