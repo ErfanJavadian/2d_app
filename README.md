@@ -56,7 +56,7 @@ Then visit http://localhost:8000.
 
 ## Current limitations
 
-This is an early animation core, not yet a production-grade animation package. It does not yet provide skeletal/character rigging, multi-scene editing, audio, video/GIF rendering, editable easing controls, or a full property-channel timeline.
+This is an early animation core, not yet a production-grade animation package. It now includes first-generation hierarchical bone rigging; inverse kinematics, deformable mesh skinning, bone animation tracks, multi-scene editing, audio, and video/GIF rendering remain future milestones.
 
 ## Project format
 
