@@ -1,63 +1,110 @@
 (() => {
-  const $ = id => document.getElementById(id);
-  const canvas = $('artboard'), ctx = canvas.getContext('2d');
-  const state = { tool:'select', fill:'#8b7cff', stroke:'#e9e7f2', width:4, opacity:1, zoom:1, frame:1, total:48, fps:24, objects:[], selected:null, drawing:null, history:[], future:[], playing:false, playTimer:null };
-  const clone = value => JSON.parse(JSON.stringify(value));
-  const toast = message => { const el=$('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),2100); };
-  const hex = value => value.toUpperCase();
-  function snapshot(){ state.history.push(JSON.stringify(state.objects)); if(state.history.length>60)state.history.shift(); state.future=[]; }
-  function restore(list){ state.objects=JSON.parse(list); state.selected=null; render(); updateInspector(); updateTimeline(); }
-  function undo(){ if(!state.history.length)return; state.future.push(JSON.stringify(state.objects)); restore(state.history.pop()); }
-  function redo(){ if(!state.future.length)return; state.history.push(JSON.stringify(state.objects)); restore(state.future.pop()); }
-  function drawObject(o, target=ctx, selected=false){
-    target.save(); target.globalAlpha=o.opacity??1; target.lineWidth=o.width||1; target.strokeStyle=o.stroke||'#e9e7f2'; target.fillStyle=o.fill||'#8b7cff'; target.lineCap='round'; target.lineJoin='round';
-    if(o.type==='pencil'){target.beginPath();o.points.forEach((p,i)=>i?target.lineTo(p.x,p.y):target.moveTo(p.x,p.y));target.stroke();}
-    if(o.type==='line'){target.beginPath();target.moveTo(o.x,o.y);target.lineTo(o.x2,o.y2);target.stroke();}
+  const $=id=>document.getElementById(id), Engine=window.MotionForgeAnimation;
+  const canvas=$('artboard'),ctx=canvas.getContext('2d');
+  const state={tool:'select',fill:'#8b7cff',stroke:'#e9e7f2',width:4,opacity:1,zoom:1,frame:1,total:48,fps:24,objects:[],selected:null,drawing:null,drag:null,history:[],future:[],playing:false,lastTick:0,raf:0};
+  const toast=message=>{const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2100);};
+  const clone=v=>JSON.parse(JSON.stringify(v));
+  function snapshot(){state.history.push(JSON.stringify(state.objects));if(state.history.length>80)state.history.shift();state.future=[];}
+  function restore(list){state.objects=JSON.parse(list);state.selected=null;render();updateInspector();updateTimeline();}
+  function undo(){if(!state.history.length)return;state.future.push(JSON.stringify(state.objects));restore(state.history.pop());}
+  function redo(){if(!state.future.length)return;state.history.push(JSON.stringify(state.objects));restore(state.future.pop());}
+  function pose(o){return Engine.evaluateObject(o,state.frame);}
+  function drawObject(o,target=ctx,selected=false){
+    target.save();const cx=o.x+(o.w||0)/2,cy=o.y+(o.h||0)/2;
+    target.translate(cx,cy);target.rotate((o.rotation||0)*Math.PI/180);target.translate(-cx,-cy);
+    target.globalAlpha=o.opacity??1;target.lineWidth=o.width||1;target.strokeStyle=o.stroke||'#e9e7f2';target.fillStyle=o.fill||'#8b7cff';target.lineCap='round';target.lineJoin='round';
+    if(o.type==='pencil'){target.beginPath();(o.points||[]).forEach((p,i)=>i?target.lineTo(p.x,p.y):target.moveTo(p.x,p.y));target.stroke();}
+    if(o.type==='line'){target.beginPath();target.moveTo(o.x,o.y);target.lineTo(o.x2??o.x+o.w,o.y2??o.y+o.h);target.stroke();}
     if(o.type==='rect'){target.beginPath();target.rect(o.x,o.y,o.w,o.h);target.fill();target.stroke();}
     if(o.type==='ellipse'){target.beginPath();target.ellipse(o.x+o.w/2,o.y+o.h/2,Math.abs(o.w/2),Math.abs(o.h/2),0,0,Math.PI*2);target.fill();target.stroke();}
-    if(o.type==='text'){target.font='bold 34px Manrope, sans-serif';target.fillText(o.text||'Text',o.x,o.y);}
+    if(o.type==='text'){target.font='bold 34px Manrope,sans-serif';target.fillText(o.text||'Text',o.x,o.y);}
     target.restore();
-    if(selected){target.save();target.setLineDash([5,4]);target.strokeStyle='#6f5ff0';target.lineWidth=1;target.strokeRect(o.x-5,o.y-5,(o.w||40)+10,(o.h||40)+10);target.restore();}
+    if(selected){target.save();target.setLineDash([5,4]);target.strokeStyle='#6f5ff0';target.lineWidth=1;target.strokeRect(o.x-6,o.y-6,(o.w||40)+12,(o.h||40)+12);target.restore();}
   }
-  function render(){ctx.clearRect(0,0,canvas.width,canvas.height);state.objects.forEach(o=>drawObject(o,ctx,o.id===state.selected));if(state.drawing)drawObject(state.drawing);$('canvasHint').style.display=state.objects.length?'none':'block';$('objectCount').textContent=state.objects.length+' OBJECT'+(state.objects.length===1?'':'S');}
-  function point(event){const r=canvas.getBoundingClientRect();return{x:(event.clientX-r.left)*canvas.width/r.width,y:(event.clientY-r.top)*canvas.height/r.height};}
-  function bounds(o){return{x:o.x,y:o.y,w:o.w||45,h:o.h||45};}
-  function hit(p,o){const b=bounds(o);return p.x>=b.x-8&&p.x<=b.x+b.w+8&&p.y>=b.y-8&&p.y<=b.y+b.h+8;}
+  function render(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    state.objects.forEach(raw=>{let o=pose(raw);if(state.drag&&state.drag.id===raw.id&&state.drag.preview)o={...o,...state.drag.preview};drawObject(o,ctx,raw.id===state.selected);});
+    if(state.drawing)drawObject(state.drawing);
+    $('canvasHint').style.display=state.objects.length?'none':'block';
+    $('objectCount').textContent=state.objects.length+' OBJECT'+(state.objects.length===1?'':'S');
+  }
+  function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
+  function hit(p,o){const b={x:o.x,y:o.y,w:o.w||45,h:o.h||45};return p.x>=b.x-8&&p.x<=b.x+b.w+8&&p.y>=b.y-8&&p.y<=b.y+b.h+8;}
   function selectTool(tool){state.tool=tool;document.querySelectorAll('.tool-btn[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));$('activeToolName').textContent=tool.toUpperCase();canvas.style.cursor=tool==='select'?'default':tool==='text'?'text':'crosshair';}
-  function pointerDown(e){if(e.button!==0)return;const p=point(e);canvas.setPointerCapture(e.pointerId);
-    if(state.tool==='select'){const found=[...state.objects].reverse().find(o=>hit(p,o));state.selected=found?.id??null;updateInspector();render();return;}
-    if(state.tool==='text'){const value=prompt('Text to add:','Hello, world!');if(value){snapshot();state.objects.push({id:crypto.randomUUID(),type:'text',x:p.x,y:p.y,text:value,fill:state.fill,stroke:state.stroke,width:state.width,opacity:state.opacity});render();updateTimeline();}return;}
-    snapshot();const base={id:crypto.randomUUID(),type:state.tool,x:p.x,y:p.y,w:0,h:0,fill:state.fill,stroke:state.stroke,width:state.width,opacity:state.opacity};
+  function pointerDown(e){
+    if(e.button!==0)return;const p=point(e);canvas.setPointerCapture(e.pointerId);
+    if(state.tool==='select'){
+      const found=[...state.objects].reverse().find(raw=>hit(p,pose(raw)));
+      state.selected=found?.id??null;
+      if(found){const current=pose(found);state.drag={id:found.id,start:p,origin:{x:current.x,y:current.y},preview:null};}
+      updateInspector();render();updateTimeline();return;
+    }
+    if(state.tool==='text'){const value=prompt('Text to add:','Hello, world!');if(value){snapshot();const o={id:crypto.randomUUID(),type:'text',x:p.x,y:p.y,w:180,h:42,text:value,fill:state.fill,stroke:state.stroke,width:state.width,opacity:state.opacity,rotation:0,keyframes:[]};state.objects.push(Engine.normalizeObject(o));state.selected=o.id;updateTimeline();updateInspector();render();}return;}
+    snapshot();const base={id:crypto.randomUUID(),type:state.tool,x:p.x,y:p.y,w:0,h:0,fill:state.fill,stroke:state.stroke,width:state.width,opacity:state.opacity,rotation:0};
     state.drawing=state.tool==='pencil'?{...base,points:[p]}:base;
   }
-  function pointerMove(e){const p=point(e);$('cursorPosition').textContent='X: '+Math.round(p.x)+'   Y: '+Math.round(p.y);if(!state.drawing)return;const o=state.drawing;if(o.type==='pencil')o.points.push(p);else{o.w=p.x-o.x;o.h=p.y-o.y;}render();}
-  function pointerUp(){if(!state.drawing)return;const o=state.drawing;state.drawing=null;if(o.type==='pencil'||Math.abs(o.w)>2||Math.abs(o.h)>2){state.objects.push(o);state.selected=o.id;updateTimeline();updateInspector();}else{state.history.pop();}render();}
+  function pointerMove(e){
+    const p=point(e);$('cursorPosition').textContent='X: '+Math.round(p.x)+'   Y: '+Math.round(p.y);
+    if(state.drag){const dx=p.x-state.drag.start.x,dy=p.y-state.drag.start.y;state.drag.preview={x:state.drag.origin.x+dx,y:state.drag.origin.y+dy};render();return;}
+    if(!state.drawing)return;const o=state.drawing;
+    if(o.type==='pencil')o.points.push(p);else{o.w=p.x-o.x;o.h=p.y-o.y;if(o.type==='line'){o.x2=p.x;o.y2=p.y;}}
+    render();
+  }
+  function pointerUp(){
+    if(state.drag){const d=state.drag;if(d.preview){const raw=state.objects.find(o=>o.id===d.id);const current=pose(raw);const moved={...current,...d.preview};snapshot();state.objects=state.objects.map(o=>o.id===d.id?Engine.recordKeyframe(o,state.frame,moved):o);}state.drag=null;render();updateInspector();updateTimeline();return;}
+    if(!state.drawing)return;const o=state.drawing;state.drawing=null;
+    if(o.type==='pencil'||Math.abs(o.w)>2||Math.abs(o.h)>2){if(o.type==='line'){o.x2=o.x+o.w;o.y2=o.y+o.h;}o.keyframes=[];state.objects.push(Engine.normalizeObject(o));state.selected=o.id;updateTimeline();updateInspector();}else state.history.pop();
+    render();
+  }
   canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
-  function updateInspector(){const o=state.objects.find(x=>x.id===state.selected);$('selectionInfo').innerHTML=o?'<span class="selection-icon">◇</span><p>'+o.type.toUpperCase()+'</p><small>Object selected · '+Math.round(o.x)+', '+Math.round(o.y)+'</small>':'<span class="selection-icon">◇</span><p>No object selected</p><small>Select an object on the canvas to inspect it.</small>';$('deleteObjectBtn').disabled=!o;}
-  function updateTimeline(){const ruler=$('ruler'),lane=$('objectLane'),keys=$('keyframeLane');ruler.innerHTML='';lane.innerHTML='';keys.innerHTML='';const width=state.total*28;ruler.style.width=lane.style.width=keys.style.width=width+'px';for(let i=1;i<=state.total;i++){const tick=document.createElement('div');tick.className='ruler-tick';if(i===1||i%5===0){const label=document.createElement('span');label.textContent=String(i).padStart(2,'0');tick.append(label);}ruler.append(tick);}const playhead=document.createElement('div');playhead.className='playhead';playhead.style.left=((state.frame-1)*28)+'px';ruler.append(playhead);const p2=playhead.cloneNode();lane.append(p2);const p3=playhead.cloneNode();keys.append(p3);state.objects.forEach((o,i)=>{const bar=document.createElement('div');bar.style.cssText='position:absolute;left:0;top:'+(5+i*4%20)+'px;height:7px;width:'+Math.max(14,Math.min(width,Math.abs(o.w||55)))+'px;border-radius:3px;background:'+(o.fill||'#8b7cff')+';opacity:.8';lane.append(bar);});const key=document.createElement('button');key.className='keyframe';key.style.left=((state.frame-1)*28+9)+'px';key.title='Keyframe at '+state.frame;key.onclick=()=>toast('Keyframe at frame '+state.frame);keys.append(key);$('currentFrameLabel').textContent=String(state.frame).padStart(2,'0');$('totalFramesLabel').textContent=String(state.total).padStart(2,'0');$('timecode').textContent='00:00:'+String(Math.floor((state.frame-1)/state.fps)).padStart(2,'0');}
-  function setFrame(n){state.frame=Math.max(1,Math.min(state.total,n));updateTimeline();}
-  function stop(){state.playing=false;clearInterval(state.playTimer);$('playBtn').textContent='▶';}
-  function play(){if(state.playing){stop();return;}state.playing=true;$('playBtn').textContent='Ⅱ';state.playTimer=setInterval(()=>{if(state.frame>=state.total){setFrame(1);}else setFrame(state.frame+1);},1000/state.fps);}
+  function updateInspector(){
+    const raw=state.objects.find(o=>o.id===state.selected),o=raw&&pose(raw);
+    $('selectionInfo').innerHTML=o?'<span class="selection-icon">◇</span><p>'+o.type.toUpperCase()+'</p><small>Position '+Math.round(o.x)+', '+Math.round(o.y)+' · Rotation '+Math.round(o.rotation)+'°</small>':'<span class="selection-icon">◇</span><p>No object selected</p><small>Select an object on the canvas to inspect it.</small>';
+    $('deleteObjectBtn').disabled=!o;
+  }
+  function addKeyframe(){
+    const raw=state.objects.find(o=>o.id===state.selected);if(!raw){toast('Select an object first');return;}
+    snapshot();const evaluated=pose(raw);state.objects=state.objects.map(o=>o.id===raw.id?Engine.recordKeyframe(o,state.frame,evaluated):o);
+    updateTimeline();render();toast('Keyframe recorded at frame '+state.frame);
+  }
+  function updateTimeline(){
+    const ruler=$('ruler'),lane=$('objectLane'),keys=$('keyframeLane');ruler.innerHTML='';lane.innerHTML='';keys.innerHTML='';
+    const width=state.total*28;ruler.style.width=lane.style.width=keys.style.width=width+'px';
+    for(let i=1;i<=state.total;i++){const tick=document.createElement('div');tick.className='ruler-tick';if(i===1||i%5===0){const label=document.createElement('span');label.textContent=String(i).padStart(2,'0');tick.append(label);}ruler.append(tick);}
+    const makePlayhead=()=>{const p=document.createElement('div');p.className='playhead';p.style.left=((state.frame-1)*28)+'px';return p;};
+    ruler.append(makePlayhead());lane.append(makePlayhead());keys.append(makePlayhead());
+    state.objects.forEach((o,i)=>{const bar=document.createElement('div');bar.style.cssText='position:absolute;left:0;top:'+(5+i*4%20)+'px;height:7px;width:'+width+'px;border-radius:3px;background:'+(o.fill||'#8b7cff')+';opacity:.14';lane.append(bar);});
+    const selected=state.objects.find(o=>o.id===state.selected);
+    if(selected){Engine.normalizeObject(selected).keyframes.forEach(k=>{const diamond=document.createElement('button');diamond.className='keyframe';diamond.style.left=((k.frame-1)*28+9)+'px';diamond.title='Keyframe · frame '+k.frame;diamond.setAttribute('aria-label','Go to keyframe '+k.frame);diamond.addEventListener('click',e=>{e.stopPropagation();setFrame(k.frame);});keys.append(diamond);});}
+    $('currentFrameLabel').textContent=String(state.frame).padStart(2,'0');$('totalFramesLabel').textContent=String(state.total).padStart(2,'0');
+    const seconds=(state.frame-1)/state.fps,minutes=Math.floor(seconds/60),secs=Math.floor(seconds%60),frames=(state.frame-1)%state.fps;
+    $('timecode').textContent=String(minutes).padStart(2,'0')+':'+String(secs).padStart(2,'0')+':'+String(frames).padStart(2,'0');
+  }
+  function setFrame(n){state.frame=Math.max(1,Math.min(state.total,n));render();updateTimeline();updateInspector();}
+  function stop(){state.playing=false;cancelAnimationFrame(state.raf);$('playBtn').textContent='▶';}
+  function play(timestamp){if(state.playing){stop();return;}state.playing=true;state.lastTick=0;$('playBtn').textContent='Ⅱ';const step=1000/state.fps;
+    const tick=now=>{if(!state.playing)return;if(!state.lastTick)state.lastTick=now;const elapsed=now-state.lastTick;if(elapsed>=step){const advance=Math.floor(elapsed/step);state.lastTick+=advance*step;state.frame=((state.frame-1+advance)%state.total)+1;render();updateTimeline();}state.raf=requestAnimationFrame(tick);};state.raf=requestAnimationFrame(tick);
+  }
   document.querySelectorAll('.tool-btn[data-tool]').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));
-  $('fillColor').addEventListener('input',e=>{state.fill=e.target.value;$('fillHex').textContent=hex(state.fill);});
-  $('strokeColor').addEventListener('input',e=>{state.stroke=e.target.value;$('strokeHex').textContent=hex(state.stroke);});
+  $('fillColor').addEventListener('input',e=>{state.fill=e.target.value;$('fillHex').textContent=state.fill.toUpperCase();});
+  $('strokeColor').addEventListener('input',e=>{state.stroke=e.target.value;$('strokeHex').textContent=state.stroke.toUpperCase();});
   $('strokeWidth').addEventListener('input',e=>{state.width=+e.target.value;$('strokeWidthValue').textContent=state.width+' px';});
   $('opacity').addEventListener('input',e=>{state.opacity=+e.target.value/100;$('opacityValue').textContent=e.target.value+'%';});
   $('deleteObjectBtn').addEventListener('click',()=>{if(!state.selected)return;snapshot();state.objects=state.objects.filter(o=>o.id!==state.selected);state.selected=null;render();updateInspector();updateTimeline();});
-  $('undoBtn').addEventListener('click',undo);$('redoBtn').addEventListener('click',redo);
+  $('undoBtn').addEventListener('click',undo);$('redoBtn').addEventListener('click',redo);$('addKeyframeBtn').addEventListener('click',addKeyframe);
   $('zoomInBtn').addEventListener('click',()=>zoom(.1));$('zoomOutBtn').addEventListener('click',()=>zoom(-.1));$('fitBtn').addEventListener('click',()=>{state.zoom=1;applyZoom();});
-  function zoom(delta){state.zoom=Math.max(.5,Math.min(1.5,state.zoom+delta));applyZoom();}
+  function zoom(d){state.zoom=Math.max(.5,Math.min(1.5,state.zoom+d));applyZoom();}
   function applyZoom(){document.querySelector('.canvas-board').style.width=(Math.min(86,86*state.zoom))+'%';$('zoomLabel').textContent=Math.round(state.zoom*100)+'%';}
-  $('playBtn').addEventListener('click',play);$('firstFrameBtn').addEventListener('click',()=>setFrame(1));$('lastFrameBtn').addEventListener('click',()=>setFrame(state.total));$('prevFrameBtn').addEventListener('click',()=>setFrame(state.frame-1));$('nextFrameBtn').addEventListener('click',()=>setFrame(state.frame+1));
-  $('addFrameBtn').addEventListener('click',()=>{state.total=Math.min(240,state.total+1);setFrame(state.total);updateTimeline();toast('Frame '+state.total+' added');});
+  $('playBtn').addEventListener('click',()=>play());$('firstFrameBtn').addEventListener('click',()=>setFrame(1));$('lastFrameBtn').addEventListener('click',()=>setFrame(state.total));$('prevFrameBtn').addEventListener('click',()=>setFrame(state.frame-1));$('nextFrameBtn').addEventListener('click',()=>setFrame(state.frame+1));
+  $('addFrameBtn').addEventListener('click',()=>{state.total=Math.min(240,state.total+1);setFrame(state.total);toast('Frame '+state.total+' added');});
   $('fpsInput').addEventListener('change',e=>{state.fps=Math.max(1,Math.min(60,+e.target.value||24));e.target.value=state.fps;if(state.playing){stop();play();}});
-  $('exportBtn').addEventListener('click',()=>{const a=document.createElement('a');a.download='motionforge-frame.png';a.href=canvas.toDataURL('image/png');a.click();toast('PNG frame exported');});
-  function projectData(){return{format:'MotionForge2D',version:1,width:canvas.width,height:canvas.height,fps:state.fps,totalFrames:state.total,objects:state.objects};}
-  $('saveProjectBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='motionforge-project.json';a.click();URL.revokeObjectURL(a.href);$('saveState').textContent='Saved locally';toast('Project saved as JSON');});
+  $('exportBtn').addEventListener('click',()=>{const a=document.createElement('a');a.download='motionforge-frame-'+state.frame+'.png';a.href=canvas.toDataURL('image/png');a.click();toast('PNG frame exported');});
+  function projectData(){return{format:'MotionForge2D',version:2,width:canvas.width,height:canvas.height,fps:state.fps,totalFrames:state.total,currentFrame:state.frame,objects:state.objects};}
+  $('saveProjectBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='motionforge-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('saveState').textContent='Saved locally';toast('Animation project saved');});
   $('openProjectBtn').addEventListener('click',()=>$('projectFileInput').click());
-  $('projectFileInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='MotionForge2D'||!Array.isArray(data.objects))throw new Error('Invalid project');stop();state.objects=data.objects;state.fps=data.fps||24;state.total=data.totalFrames||48;state.frame=1;$('fpsInput').value=state.fps;state.history=[];state.future=[];render();updateInspector();updateTimeline();$('saveState').textContent=file.name;toast('Project opened');}catch(err){toast('Could not open this project file');}e.target.value='';});
+  $('projectFileInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='MotionForge2D'||!Array.isArray(data.objects))throw Error('Invalid project');stop();state.objects=data.objects.map(Engine.normalizeObject);state.fps=data.fps||24;state.total=data.totalFrames||48;state.frame=Math.min(data.currentFrame||1,state.total);$('fpsInput').value=state.fps;state.history=[];state.future=[];state.selected=null;render();updateInspector();updateTimeline();$('saveState').textContent=file.name;toast('Project opened');}catch(err){toast('Could not open this project file');}e.target.value='';});
   $('newProjectBtn').addEventListener('click',()=>{if(state.objects.length&&!confirm('Start a new project? Unsaved changes will be lost.'))return;stop();state.objects=[];state.history=[];state.future=[];state.selected=null;state.frame=1;state.total=48;render();updateInspector();updateTimeline();$('saveState').textContent='Local project';toast('New project ready');});
-  $('timelineScroll').addEventListener('click',e=>{const r=$('timelineScroll').getBoundingClientRect();const x=e.clientX-r.left+$('timelineScroll').scrollLeft;setFrame(Math.floor(x/28)+1);});
-  document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.code==='Space'){e.preventDefault();play();}if(e.key==='Delete'||e.key==='Backspace')$('deleteObjectBtn').click();if(e.ctrlKey&&e.key.toLowerCase()==='z'){e.preventDefault();undo();}if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}const keys={v:'select',p:'pencil',r:'rect',o:'ellipse',l:'line',t:'text'};if(keys[e.key.toLowerCase()])selectTool(keys[e.key.toLowerCase()]);});
+  $('timelineScroll').addEventListener('click',e=>{if(e.target.classList.contains('keyframe'))return;const r=$('timelineScroll').getBoundingClientRect();setFrame(Math.floor((e.clientX-r.left+$('timelineScroll').scrollLeft)/28)+1);});
+  document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.code==='Space'){e.preventDefault();if(state.playing)stop();else play();}if(e.key==='Delete'||e.key==='Backspace')$('deleteObjectBtn').click();if(e.ctrlKey&&e.key.toLowerCase()==='z'){e.preventDefault();undo();}if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}if(e.key.toLowerCase()==='i')addKeyframe();const keys={v:'select',p:'pencil',r:'rect',o:'ellipse',l:'line',t:'text'};if(keys[e.key.toLowerCase()])selectTool(keys[e.key.toLowerCase()]);});
   render();updateInspector();updateTimeline();selectTool('select');
 })();
