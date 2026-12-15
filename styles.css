@@ -129,3 +129,7 @@ button{ -webkit-tap-highlight-color:transparent; touch-action:manipulation }
   .inspector{bottom:60px;max-height:75dvh}
   body.timeline-collapsed .app-shell{grid-template-rows:44px minmax(0,1fr) 0 54px}
 }
+
+/* Multi-track timeline and keyframe editing */
+.track-labels{overflow:hidden}.track-label{height:36px}.track-label.selected{background:#29263e}.track-object-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:none;border:0;color:#c9cbd7;font:10px var(--sans);cursor:pointer}.object-track{height:36px;background-image:linear-gradient(90deg,transparent 27px,#282c39 28px);background-size:28px 100%}.object-span{position:absolute;left:0;top:8px;height:20px;border-radius:4px;opacity:.13;pointer-events:none}.keyframe{z-index:2;touch-action:none}.keyframe-current{background:#ff9ba9;border-color:#ffe0e4;box-shadow:0 0 0 3px #ff9ba933}.playback-controls{flex-shrink:0}.fps-control select{max-width:90px;background:#20232e;border:1px solid #3a3e4d;border-radius:4px;padding:5px;color:#ddd;font:10px var(--mono);margin-left:4px}.fps-control input[type=checkbox]{accent-color:var(--purple);vertical-align:middle}.timeline-scroll{touch-action:pan-x pan-y}
+@media(max-width:760px){.timeline-actions{gap:4px}.fps-control select{max-width:65px;padding:4px 2px;font-size:9px}.fps-control input[type=checkbox]{margin:0 2px}.track-labels{display:block;min-width:0}.track-label{display:none}.track-label-head{height:27px}.object-track{height:36px}}
