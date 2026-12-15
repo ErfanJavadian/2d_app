@@ -123,7 +123,7 @@
       if(e.target.value.trim()===''||!Number.isFinite(value)){updateInspector();return;}
       applyTransform(property,convert(value));
     });
-  }
+  });
   function addKeyframe(){
     const raw=state.objects.find(o=>o.id===state.selected);if(!raw){toast('Select an object first');return;}
     snapshot();const evaluated=pose(raw);state.objects=state.objects.map(o=>o.id===raw.id?Engine.recordKeyframe(o,state.frame,evaluated):o);
