@@ -92,3 +92,13 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 - Version 1 and 2 flat project files migrate to version 3 when opened.
 - Import validation limits file size, scene/object counts, frame rate, duration, dimensions, keyframe counts, and pencil path points.
 - The current editor loads and edits the active scene. Multi-scene editing UI, asset management UI, and audio playback are future milestones; schema support does not mean those editors are already implemented.
+
+
+## Character Studio 1.0
+
+- Adds a separate Character Studio module for creating editable vector character assets.
+- Includes a starter humanoid template with independently editable head, hair, torso, arms, legs, eyes, and mouth parts.
+- Supports adding/removing parts, renaming, reordering front-to-back, shape changes, position/size/rotation, fill and outline colors, visibility, and live preview.
+- Character assets are stored in the project asset registry and restored when a project is reopened.
+- Inserting a character places its parts onto the animation canvas as separate editable objects, ready for later rigging workflows.
+- This is layered character artwork, not yet a bone rig, IK controller, facial-expression system, or linked character animation rig.
