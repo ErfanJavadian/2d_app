@@ -83,11 +83,17 @@
     const key=normalizeObject(object).keyframes.find(k=>k.frame===Number(frame));
     return key?clone(key):null;
   }
+  function moveKeyframe(object,fromFrame,toFrame){
+    const o=normalizeObject(object),from=Math.max(1,Math.floor(Number(fromFrame)||1)),to=Math.max(1,Math.floor(Number(toFrame)||1));
+    if(from===1||from===to||o.keyframes.some(k=>k.frame===to))return o;
+    const key=o.keyframes.find(k=>k.frame===from);if(!key)return o;
+    key.frame=to;key.id='kf-'+o.id+'-'+to;o.keyframes.sort((a,b)=>a.frame-b.frame);return o;
+  }
   function removeKeyframe(object,frame){
     const o=normalizeObject(object);
     if(Number(frame)===1)return o;
     o.keyframes=o.keyframes.filter(k=>k.frame!==Number(frame));
     return o;
   }
-  window.MotionForgeAnimation={PROPERTIES,EASINGS,normalizeObject,evaluateObject,recordKeyframe,setKeyframeEasing,getKeyframeAt,removeKeyframe,interpolate,applyEasing};
+  window.MotionForgeAnimation={PROPERTIES,EASINGS,normalizeObject,evaluateObject,recordKeyframe,setKeyframeEasing,getKeyframeAt,moveKeyframe,removeKeyframe,interpolate,applyEasing};
 })();
