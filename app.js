@@ -43,10 +43,38 @@
     $('objectCount').textContent=state.objects.length+' OBJECT'+(state.objects.length===1?'':'S');
   }
   function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
-  function hit(p,o){const x1=Math.min(o.x,o.x+(o.w||45)),x2=Math.max(o.x,o.x+(o.w||45)),y1=Math.min(o.y,o.y+(o.h||45)),y2=Math.max(o.y,o.y+(o.h||45));return p.x>=x1-10&&p.x<=x2+10&&p.y>=y1-10&&p.y<=y2+10;}
+  function hit(p,o){
+    const cx=o.x+(o.w||0)/2,cy=o.y+(o.h||0)/2,a=-(o.rotation||0)*Math.PI/180;
+    const dx=p.x-cx,dy=p.y-cy;
+    const q={x:cx+dx*Math.cos(a)-dy*Math.sin(a),y:cy+dx*Math.sin(a)+dy*Math.cos(a)};
+    const pad=Math.max(7,(o.width||1)/2+5),left=Math.min(o.x,o.x+(o.w||0)),right=Math.max(o.x,o.x+(o.w||0)),top=Math.min(o.y,o.y+(o.h||0)),bottom=Math.max(o.y,o.y+(o.h||0));
+    if(o.type==='line'){
+      const x2=o.x+(o.w||0),y2=o.y+(o.h||0),vx=x2-o.x,vy=y2-o.y,len2=vx*vx+vy*vy;
+      const t=len2?Math.max(0,Math.min(1,((q.x-o.x)*vx+(q.y-o.y)*vy)/len2)):0;
+      return Math.hypot(q.x-(o.x+t*vx),q.y-(o.y+t*vy))<=pad;
+    }
+    if(o.type==='pencil'){
+      const pts=o.points||[];
+      if(pts.length===1)return Math.hypot(q.x-pts[0].x,q.y-pts[0].y)<=pad+3;
+      for(let i=1;i<pts.length;i++){
+        const a=pts[i-1],b=pts[i],vx=b.x-a.x,vy=b.y-a.y,len2=vx*vx+vy*vy;
+        const t=len2?Math.max(0,Math.min(1,((q.x-a.x)*vx+(q.y-a.y)*vy)/len2)):0;
+        if(Math.hypot(q.x-(a.x+t*vx),q.y-(a.y+t*vy))<=pad)return true;
+      }
+      return false;
+    }
+    if(o.type==='ellipse'){
+      const rx=Math.abs(o.w||0)/2+pad,ry=Math.abs(o.h||0)/2+pad;
+      if(!rx||!ry)return false;
+      return ((q.x-cx)/rx)**2+((q.y-cy)/ry)**2<=1;
+    }
+    if(o.type==='text')return q.x>=left-pad&&q.x<=right+pad&&q.y>=top-pad-36&&q.y<=bottom+pad;
+    return q.x>=left-pad&&q.x<=right+pad&&q.y>=top-pad&&q.y<=bottom+pad;
+  }
   function selectTool(tool){state.tool=tool;document.querySelectorAll('.tool-btn[data-tool],.mobile-tool[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));$('activeToolName').textContent=tool.toUpperCase();canvas.style.cursor=tool==='select'?'default':tool==='text'?'text':'crosshair';}
   function pointerDown(e){
     if(e.button!==0&&e.pointerType!=='touch'&&e.pointerType!=='pen')return;
+    if(state.playing)stop();
     if(e.cancelable)e.preventDefault();
     const p=point(e);try{canvas.setPointerCapture(e.pointerId);}catch(_error){}
     if(state.tool==='select'){
@@ -66,13 +94,22 @@
     if(o.type==='pencil')o.points.push(p);else{o.w=p.x-o.x;o.h=p.y-o.y;if(o.type==='line'){o.x2=p.x;o.y2=p.y;}}
     render();
   }
-  function pointerUp(){
+  function pointerUp(e){
+    if(e&&state.drawing)pointerMove(e);
     if(state.drag){const d=state.drag;if(d.preview){const raw=state.objects.find(o=>o.id===d.id);const current=pose(raw);const moved={...current,...d.preview};const dx=moved.x-current.x,dy=moved.y-current.y;snapshot();state.objects=state.objects.map(o=>{if(o.id!==d.id)return o;const updated=Engine.recordKeyframe(o,state.frame,moved);if(updated.type==='pencil'&&Array.isArray(updated.points))updated.points=updated.points.map(p=>({x:p.x+dx,y:p.y+dy}));return updated;});}state.drag=null;render();updateInspector();updateTimeline();return;}
     if(!state.drawing)return;const o=state.drawing;state.drawing=null;
     if(o.type==='pencil'||Math.abs(o.w)>2||Math.abs(o.h)>2){if(o.type==='rect'||o.type==='ellipse'){if(o.w<0){o.x+=o.w;o.w=Math.abs(o.w);}if(o.h<0){o.y+=o.h;o.h=Math.abs(o.h);}}if(o.type==='line'){o.x2=o.x+o.w;o.y2=o.y+o.h;}o.keyframes=[];state.objects.push(normalizeLayerObject(o,state.objects.length));state.selected=o.id;updateTimeline();updateInspector();}else state.history.pop();
     render();
   }
-  canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
+  function pointerCancel(){
+    if(state.drawing){state.drawing=null;if(state.history.length)state.history.pop();}
+    state.drag=null;render();updateInspector();updateTimeline();
+  }
+  canvas.addEventListener('pointerdown',pointerDown);
+  canvas.addEventListener('pointermove',pointerMove);
+  canvas.addEventListener('pointerup',pointerUp);
+  canvas.addEventListener('pointercancel',pointerCancel);
+  canvas.addEventListener('lostpointercapture',pointerCancel);
   function updateLayers(){
     const host=$('layerList');if(!host)return;host.innerHTML='';$('layerCount').textContent=String(state.objects.length);
     if(!state.objects.length){const empty=document.createElement('p');empty.className='layers-empty';empty.textContent='Draw an object to create its layer.';host.append(empty);return;}
@@ -145,7 +182,7 @@
   function setFrame(n){state.frame=Math.max(1,Math.min(state.total,n));render();updateTimeline();updateInspector();}
   function stop(){state.playing=false;cancelAnimationFrame(state.raf);$('playBtn').textContent='▶';}
   function play(timestamp){if(state.playing){stop();return;}state.playing=true;state.lastTick=0;$('playBtn').textContent='Ⅱ';const step=1000/state.fps;
-    const tick=now=>{if(!state.playing)return;if(!state.lastTick)state.lastTick=now;const elapsed=now-state.lastTick;if(elapsed>=step){const advance=Math.floor(elapsed/step);state.lastTick+=advance*step;state.frame=((state.frame-1+advance)%state.total)+1;render();updateTimeline();}state.raf=requestAnimationFrame(tick);};state.raf=requestAnimationFrame(tick);
+    const tick=now=>{if(!state.playing)return;if(!state.lastTick)state.lastTick=now;const elapsed=now-state.lastTick;if(elapsed>=step){const advance=Math.floor(elapsed/step);state.lastTick+=advance*step;state.frame=((state.frame-1+advance)%state.total)+1;render();updateTimeline();updateInspector();}state.raf=requestAnimationFrame(tick);};state.raf=requestAnimationFrame(tick);
   }
   document.querySelectorAll('.tool-btn[data-tool],.mobile-tool[data-tool]').forEach(b=>b.addEventListener('click',()=>{selectTool(b.dataset.tool);document.querySelectorAll('.mobile-tool[data-tool]').forEach(x=>x.classList.toggle('active',x.dataset.tool===b.dataset.tool));}));
   $('mobileUndoBtn').addEventListener('click',undo);$('mobileRedoBtn').addEventListener('click',redo);
