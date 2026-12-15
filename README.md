@@ -39,9 +39,16 @@ Then visit http://localhost:8000.
 - Layer metadata and stacking order are preserved in JSON projects
 - Existing projects receive default layer names and settings when opened
 
+## Onion skinning (version 0.4)
+
+- Toggle **Onion Skin** from the canvas toolbar
+- Shows up to two previous frames in cyan and two next frames in orange
+- Ghost frames are rendered behind the current frame and do not affect selection or project data
+- Frames outside the project range are automatically skipped
+
 ## Current limitations
 
-This is an early animation core, not yet a production-grade animation package. The current editor interpolates object transforms; it does not yet provide skeletal/character rigging, multi-scene editing, onion skinning, audio, video/GIF rendering, or a full property-channel editor. Those are planned milestones.
+This is an early animation core, not yet a production-grade animation package. The current editor interpolates object transforms; it does not yet provide skeletal/character rigging, multi-scene editing, onion skinning, audio, video/GIF rendering, or a full property-channel editor. Those remain planned milestones.
 
 ## Project format
 
