@@ -9,6 +9,7 @@
   function undo(){if(!state.history.length)return;state.future.push(JSON.stringify(state.objects));restore(state.history.pop());}
   function redo(){if(!state.future.length)return;state.history.push(JSON.stringify(state.objects));restore(state.future.pop());}
   function pose(o){return Engine.evaluateObject(o,state.frame);}
+  function normalizeLayerObject(object,index=0){const o=Engine.normalizeObject(object);o.name=typeof o.name==='string'&&o.name.trim()?o.name:(o.type||'Object')+' '+(index+1);o.visible=o.visible!==false;o.locked=o.locked===true;return o;}
   function drawObject(o,target=ctx,selected=false){
     target.save();const cx=o.x+(o.w||0)/2,cy=o.y+(o.h||0)/2;
     target.translate(cx,cy);target.rotate((o.rotation||0)*Math.PI/180);target.translate(-cx,-cy);
@@ -23,7 +24,7 @@
   }
   function render(){
     ctx.clearRect(0,0,canvas.width,canvas.height);
-    state.objects.forEach(raw=>{let o=pose(raw);if(state.drag&&state.drag.id===raw.id&&state.drag.preview)o={...o,...state.drag.preview};drawObject(o,ctx,raw.id===state.selected);});
+    state.objects.forEach(raw=>{if(raw.visible===false)return;let o=pose(raw);if(state.drag&&state.drag.id===raw.id&&state.drag.preview)o={...o,...state.drag.preview};drawObject(o,ctx,raw.id===state.selected);});
     if(state.drawing)drawObject(state.drawing);
     $('canvasHint').style.display=state.objects.length?'none':'block';
     $('objectCount').textContent=state.objects.length+' OBJECT'+(state.objects.length===1?'':'S');
@@ -34,13 +35,13 @@
   function pointerDown(e){
     if(e.button!==0)return;const p=point(e);canvas.setPointerCapture(e.pointerId);
     if(state.tool==='select'){
-      const found=[...state.objects].reverse().find(raw=>hit(p,pose(raw)));
+      const found=[...state.objects].reverse().find(raw=>raw.visible!==false&&!raw.locked&&hit(p,pose(raw)));
       state.selected=found?.id??null;
       if(found){const current=pose(found);state.drag={id:found.id,start:p,origin:{x:current.x,y:current.y},preview:null};}
       updateInspector();render();updateTimeline();return;
     }
-    if(state.tool==='text'){const value=prompt('Text to add:','Hello, world!');if(value){snapshot();const o={id:crypto.randomUUID(),type:'text',x:p.x,y:p.y,w:180,h:42,text:value,fill:state.fill,stroke:state.stroke,width:state.width,opacity:state.opacity,rotation:0,keyframes:[]};state.objects.push(Engine.normalizeObject(o));state.selected=o.id;updateTimeline();updateInspector();render();}return;}
-    snapshot();const base={id:crypto.randomUUID(),type:state.tool,x:p.x,y:p.y,w:0,h:0,fill:state.fill,stroke:state.stroke,width:state.width,opacity:state.opacity,rotation:0};
+    if(state.tool==='text'){const value=prompt('Text to add:','Hello, world!');if(value){snapshot();const o={id:crypto.randomUUID(),type:'text',x:p.x,y:p.y,w:180,h:42,text:value,fill:state.fill,stroke:state.stroke,width:state.width,opacity:state.opacity,rotation:0,name:'Text '+(state.objects.length+1),visible:true,locked:false,keyframes:[]};state.objects.push(normalizeLayerObject(o,state.objects.length));state.selected=o.id;updateTimeline();updateInspector();render();}return;}
+    snapshot();const base={id:crypto.randomUUID(),type:state.tool,x:p.x,y:p.y,w:0,h:0,fill:state.fill,stroke:state.stroke,width:state.width,opacity:state.opacity,rotation:0,name:state.tool+' '+(state.objects.length+1),visible:true,locked:false};
     state.drawing=state.tool==='pencil'?{...base,points:[p]}:base;
   }
   function pointerMove(e){
@@ -53,11 +54,26 @@
   function pointerUp(){
     if(state.drag){const d=state.drag;if(d.preview){const raw=state.objects.find(o=>o.id===d.id);const current=pose(raw);const moved={...current,...d.preview};snapshot();state.objects=state.objects.map(o=>o.id===d.id?Engine.recordKeyframe(o,state.frame,moved):o);}state.drag=null;render();updateInspector();updateTimeline();return;}
     if(!state.drawing)return;const o=state.drawing;state.drawing=null;
-    if(o.type==='pencil'||Math.abs(o.w)>2||Math.abs(o.h)>2){if(o.type==='line'){o.x2=o.x+o.w;o.y2=o.y+o.h;}o.keyframes=[];state.objects.push(Engine.normalizeObject(o));state.selected=o.id;updateTimeline();updateInspector();}else state.history.pop();
+    if(o.type==='pencil'||Math.abs(o.w)>2||Math.abs(o.h)>2){if(o.type==='line'){o.x2=o.x+o.w;o.y2=o.y+o.h;}o.keyframes=[];state.objects.push(normalizeLayerObject(o,state.objects.length));state.selected=o.id;updateTimeline();updateInspector();}else state.history.pop();
     render();
   }
   canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
+  function updateLayers(){
+    const host=$('layerList');if(!host)return;host.innerHTML='';$('layerCount').textContent=String(state.objects.length);
+    if(!state.objects.length){const empty=document.createElement('p');empty.className='layers-empty';empty.textContent='Draw an object to create its layer.';host.append(empty);return;}
+    [...state.objects].reverse().forEach((o,reverseIndex)=>{
+      const index=state.objects.length-1-reverseIndex,row=document.createElement('div');row.className='layer-row'+(o.id===state.selected?' selected':'');
+      const select=document.createElement('button');select.className='layer-name';select.textContent=o.name||o.type;select.title='Select '+(o.name||o.type);select.addEventListener('click',()=>{state.selected=o.id;updateInspector();render();updateTimeline();});
+      const visibility=document.createElement('button');visibility.className='layer-action';visibility.textContent=o.visible===false?'○':'◉';visibility.title=o.visible===false?'Show layer':'Hide layer';visibility.setAttribute('aria-label',visibility.title);visibility.addEventListener('click',()=>{snapshot();o.visible=o.visible===false;if(!o.visible&&state.selected===o.id)state.selected=null;render();updateInspector();updateTimeline();});
+      const lock=document.createElement('button');lock.className='layer-action';lock.textContent=o.locked?'▣':'◇';lock.title=o.locked?'Unlock layer':'Lock layer';lock.setAttribute('aria-label',lock.title);lock.addEventListener('click',()=>{snapshot();o.locked=!o.locked;render();updateInspector();updateTimeline();});
+      const rename=document.createElement('button');rename.className='layer-action';rename.textContent='✎';rename.title='Rename layer';rename.addEventListener('click',()=>{const name=prompt('Layer name:',o.name||o.type);if(name&&name.trim()){snapshot();o.name=name.trim().slice(0,48);updateLayers();}});
+      const up=document.createElement('button');up.className='layer-action';up.textContent='↑';up.title='Bring forward';up.disabled=index===state.objects.length-1;up.addEventListener('click',()=>{if(index>=state.objects.length-1)return;snapshot();[state.objects[index],state.objects[index+1]]=[state.objects[index+1],state.objects[index]];updateLayers();render();updateTimeline();});
+      const down=document.createElement('button');down.className='layer-action';down.textContent='↓';down.title='Send backward';down.disabled=index===0;down.addEventListener('click',()=>{if(index<=0)return;snapshot();[state.objects[index],state.objects[index-1]]=[state.objects[index-1],state.objects[index]];updateLayers();render();updateTimeline();});
+      row.append(select,visibility,lock,rename,up,down);host.append(row);
+    });
+  }
   function updateInspector(){
+    updateLayers();
     const raw=state.objects.find(o=>o.id===state.selected),o=raw&&pose(raw);
     $('selectionInfo').innerHTML=o?'<span class="selection-icon">◇</span><p>'+o.type.toUpperCase()+'</p><small>Position '+Math.round(o.x)+', '+Math.round(o.y)+' · Rotation '+Math.round(o.rotation)+'°</small>':'<span class="selection-icon">◇</span><p>No object selected</p><small>Select an object on the canvas to inspect it.</small>';
     $('deleteObjectBtn').disabled=!o;
@@ -102,7 +118,7 @@
   function projectData(){return{format:'MotionForge2D',version:2,width:canvas.width,height:canvas.height,fps:state.fps,totalFrames:state.total,currentFrame:state.frame,objects:state.objects};}
   $('saveProjectBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='motionforge-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('saveState').textContent='Saved locally';toast('Animation project saved');});
   $('openProjectBtn').addEventListener('click',()=>$('projectFileInput').click());
-  $('projectFileInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='MotionForge2D'||!Array.isArray(data.objects))throw Error('Invalid project');stop();state.objects=data.objects.map(Engine.normalizeObject);state.fps=data.fps||24;state.total=data.totalFrames||48;state.frame=Math.min(data.currentFrame||1,state.total);$('fpsInput').value=state.fps;state.history=[];state.future=[];state.selected=null;render();updateInspector();updateTimeline();$('saveState').textContent=file.name;toast('Project opened');}catch(err){toast('Could not open this project file');}e.target.value='';});
+  $('projectFileInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='MotionForge2D'||!Array.isArray(data.objects))throw Error('Invalid project');stop();state.objects=data.objects.map((o,i)=>normalizeLayerObject(o,i));state.fps=data.fps||24;state.total=data.totalFrames||48;state.frame=Math.min(data.currentFrame||1,state.total);$('fpsInput').value=state.fps;state.history=[];state.future=[];state.selected=null;render();updateInspector();updateTimeline();$('saveState').textContent=file.name;toast('Project opened');}catch(err){toast('Could not open this project file');}e.target.value='';});
   $('newProjectBtn').addEventListener('click',()=>{if(state.objects.length&&!confirm('Start a new project? Unsaved changes will be lost.'))return;stop();state.objects=[];state.history=[];state.future=[];state.selected=null;state.frame=1;state.total=48;render();updateInspector();updateTimeline();$('saveState').textContent='Local project';toast('New project ready');});
   $('timelineScroll').addEventListener('click',e=>{if(e.target.classList.contains('keyframe'))return;const r=$('timelineScroll').getBoundingClientRect();setFrame(Math.floor((e.clientX-r.left+$('timelineScroll').scrollLeft)/28)+1);});
   document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.code==='Space'){e.preventDefault();if(state.playing)stop();else play();}if(e.key==='Delete'||e.key==='Backspace')$('deleteObjectBtn').click();if(e.ctrlKey&&e.key.toLowerCase()==='z'){e.preventDefault();undo();}if(e.ctrlKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}if(e.key.toLowerCase()==='i')addKeyframe();const keys={v:'select',p:'pencil',r:'rect',o:'ellipse',l:'line',t:'text'};if(keys[e.key.toLowerCase()])selectTool(keys[e.key.toLowerCase()]);});
