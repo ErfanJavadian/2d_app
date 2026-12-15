@@ -146,14 +146,13 @@
           <span class="transport-divider"></span>
           <span class="timecode" id="timecode">00:00:00</span>
         </div>
-        <div class="timeline-actions"><label class="fps-control">FPS <input id="fpsInput" type="number" min="1" max="60" value="24"></label><label class="fps-control">Easing <select id="keyframeEasing" disabled><option value="linear">Linear</option><option value="hold">Hold</option><option value="ease-in">Ease In</option><option value="ease-out">Ease Out</option><option value="ease-in-out">Ease In/Out</option><option value="ease-in-cubic">In Cubic</option><option value="ease-out-cubic">Out Cubic</option><option value="ease-in-out-cubic">In/Out Cubic</option><option value="smoothstep">Smoothstep</option></select></label><button class="btn btn-small btn-outline" id="addFrameBtn">＋ Add frame</button><button class="btn btn-small btn-primary" id="addKeyframeBtn">◆ Keyframe</button></div>
+        <div class="timeline-actions"><label class="fps-control">FPS <input id="fpsInput" type="number" min="1" max="60" value="24"></label><label class="fps-control">Speed <select id="playbackSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label class="fps-control"><input id="loopPlayback" type="checkbox" checked> Loop</label><label class="fps-control">Easing <select id="keyframeEasing" disabled><option value="linear">Linear</option><option value="hold">Hold</option><option value="ease-in">Ease In</option><option value="ease-out">Ease Out</option><option value="ease-in-out">Ease In/Out</option><option value="ease-in-cubic">In Cubic</option><option value="ease-out-cubic">Out Cubic</option><option value="ease-in-out-cubic">In/Out Cubic</option><option value="smoothstep">Smoothstep</option></select></label><button class="btn btn-small btn-outline" id="addFrameBtn">＋ Add frame</button><button class="btn btn-small btn-primary" id="addKeyframeBtn">◆ Keyframe</button></div>
       </div>
       <div class="timeline-body">
-        <div class="track-labels"><div class="track-label-head">TRACKS</div><div class="track-label"><span class="layer-eye">◉</span><span class="layer-color"></span><span>Scene objects</span><button title="Lock track">⌑</button></div><div class="track-label"><span class="layer-eye">◉</span><span class="layer-color purple"></span><span>Keyframes</span><button title="Track options">···</button></div></div>
+        <div class="track-labels" id="trackLabels"><div class="track-label-head">OBJECT TRACKS</div></div>
         <div class="timeline-scroll" id="timelineScroll">
           <div class="ruler" id="ruler"></div>
           <div class="track-lane" id="objectLane"></div>
-          <div class="track-lane keyframe-lane" id="keyframeLane"></div>
         </div>
       </div>
       <div class="timeline-footer"><span>FRAME <strong id="currentFrameLabel">01</strong> / <strong id="totalFramesLabel">48</strong></span><span>Click a frame to move the playhead · Add frames to create motion</span><span id="objectCount">0 OBJECTS</span></div>
