@@ -9,3 +9,11 @@
 .onion-skin-btn{white-space:nowrap;padding:6px 9px;font-size:9px}
 .onion-skin-btn.active{border-color:#6e8ca4;background:#263543;color:#c5edff}
 .stage-controls{gap:7px}
+
+
+/* Numeric transform inspector */
+.transform-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.transform-grid label{display:flex;flex-direction:column;gap:5px;color:#9296a8;font:9px var(--mono)}
+.transform-grid input{width:100%;min-width:0;background:#20232e;border:1px solid #3a3e4d;border-radius:4px;padding:7px;color:#e3e3ed;font:10px var(--mono)}
+.transform-grid input:disabled{opacity:.35;cursor:not-allowed}
+.transform-help{margin:8px 0 0;color:#777c90;font-size:9px;line-height:1.55}
