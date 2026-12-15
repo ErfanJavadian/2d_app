@@ -178,3 +178,15 @@ button{ -webkit-tap-highlight-color:transparent; touch-action:manipulation }
  .character-parts>p{font-size:8px}.character-part{padding:5px 3px;gap:3px}.character-part-name{font-size:9px}
  .character-preview canvas{max-height:calc(100% - 36px)}
 }
+
+/* Bone rigging editor */
+.rig-panel{margin-top:14px;padding-top:12px;border-top:1px solid #3a4052;display:flex;flex-direction:column;gap:7px}
+.rig-panel>button{border:1px solid #48516a;border-radius:5px;background:#252d3c;color:#d9e7f2;padding:7px;font-size:10px}
+.rig-panel label{display:flex;flex-direction:column;gap:4px;color:#9297aa;font-size:9px}
+.rig-panel input,.rig-panel select{width:100%;min-width:0;background:#202431;border:1px solid #41475a;border-radius:5px;color:#e7e8f0;padding:7px;font-size:10px}
+.rig-bone-list{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto}
+.rig-bone{width:100%;text-align:left;border:1px solid transparent;border-radius:4px;background:#202431;color:#c9d6e2;padding:6px 8px;font-size:9px}
+.rig-bone.selected{border-color:#6c9eb7;background:#283b4a;color:#fff}
+.rig-panel .character-number-grid{grid-template-columns:1fr 1fr}
+.rig-panel button:disabled{opacity:.35}
+@media(max-width:760px){.rig-panel{grid-column:1/-1}.rig-bone-list{max-height:110px}.rig-panel input,.rig-panel select{min-height:34px}}
