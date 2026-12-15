@@ -1,7 +1,7 @@
 (() => {
   const $=id=>document.getElementById(id), Engine=window.MotionForgeAnimation;
   const canvas=$('artboard'),ctx=canvas.getContext('2d');
-  const state={tool:'select',fill:'#8b7cff',stroke:'#e9e7f2',width:4,opacity:1,zoom:1,frame:1,total:48,fps:24,objects:[],selected:null,drawing:null,drag:null,history:[],future:[],playing:false,lastTick:0,raf:0,onionSkin:false};
+  const state={tool:'select',fill:'#8b7cff',stroke:'#e9e7f2',width:4,opacity:1,zoom:1,frame:1,total:48,fps:24,objects:[],selected:null,drawing:null,drag:null,history:[],future:[],playing:false,lastTick:0,raf:0,onionSkin:false,loop:true,playbackSpeed:1};
   const toast=message=>{const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2100);};
   const clone=v=>JSON.parse(JSON.stringify(v));
   function historyState(){return JSON.stringify({objects:state.objects,total:state.total,fps:state.fps});}
@@ -308,15 +308,41 @@
     updateTimeline();render();toast('Keyframe recorded at frame '+state.frame);
   }
   function updateTimeline(){
-    const ruler=$('ruler'),lane=$('objectLane'),keys=$('keyframeLane');ruler.innerHTML='';lane.innerHTML='';keys.innerHTML='';
-    const width=state.total*28;ruler.style.width=lane.style.width=keys.style.width=width+'px';
+    const ruler=$('ruler'),lane=$('objectLane'),labels=$('trackLabels');
+    ruler.innerHTML='';lane.innerHTML='';labels.innerHTML='<div class="track-label-head">OBJECT TRACKS</div>';
+    const width=state.total*28;ruler.style.width=lane.style.width=width+'px';
     for(let i=1;i<=state.total;i++){const tick=document.createElement('div');tick.className='ruler-tick';if(i===1||i%5===0){const label=document.createElement('span');label.textContent=String(i).padStart(2,'0');tick.append(label);}ruler.append(tick);}
     const makePlayhead=()=>{const p=document.createElement('div');p.className='playhead';p.style.left=((state.frame-1)*28)+'px';return p;};
-    ruler.append(makePlayhead());lane.append(makePlayhead());keys.append(makePlayhead());
-    state.objects.forEach((o,i)=>{const bar=document.createElement('div');bar.style.cssText='position:absolute;left:0;top:'+(5+i*4%20)+'px;height:7px;width:'+width+'px;border-radius:3px;background:'+(o.fill||'#8b7cff')+';opacity:.14';lane.append(bar);});
-    const selected=state.objects.find(o=>o.id===state.selected);
-    if(selected){Engine.normalizeObject(selected).keyframes.forEach(k=>{const diamond=document.createElement('button');diamond.className='keyframe'+(k.frame===state.frame?' keyframe-current':'');diamond.style.left=((k.frame-1)*28+9)+'px';diamond.title='Keyframe · frame '+k.frame+' · '+k.easing;diamond.setAttribute('aria-label','Go to keyframe '+k.frame);diamond.addEventListener('click',e=>{e.stopPropagation();setFrame(k.frame);});keys.append(diamond);});}
-    const easingControl=$('keyframeEasing'),activeKey=selected?Engine.getKeyframeAt(selected,state.frame):null;
+    ruler.append(makePlayhead());
+    state.objects.forEach((o,index)=>{
+      const label=document.createElement('div');label.className='track-label'+(o.id===state.selected?' selected':'');
+      const eye=document.createElement('span');eye.className='layer-eye';eye.textContent=o.visible===false?'○':'◉';
+      const swatch=document.createElement('span');swatch.className='layer-color';swatch.style.background=o.fill||'#8b7cff';
+      const name=document.createElement('button');name.className='track-object-name';name.textContent=o.name||o.type;name.title='Select '+(o.name||o.type);name.addEventListener('click',()=>{state.selected=o.id;updateInspector();render();updateTimeline();});
+      label.append(eye,swatch,name);labels.append(label);
+      const row=document.createElement('div');row.className='track-lane object-track'+(o.id===state.selected?' selected':'');row.style.width=width+'px';
+      const bar=document.createElement('div');bar.className='object-span';bar.style.width=width+'px';bar.style.background=o.fill||'#8b7cff';row.append(bar);
+      Engine.normalizeObject(o).keyframes.forEach(k=>{
+        const diamond=document.createElement('button');diamond.className='keyframe'+(k.frame===state.frame?' keyframe-current':'');diamond.style.left=((k.frame-1)*28+9)+'px';diamond.title='Frame '+k.frame+' · '+k.easing+' · drag to move, right-click to delete';diamond.setAttribute('aria-label','Keyframe at frame '+k.frame);
+        diamond.addEventListener('click',e=>{e.stopPropagation();state.selected=o.id;setFrame(k.frame);});
+        diamond.addEventListener('pointerup',e=>{
+          if(!diamond.dataset.dragStart)return;
+          const from=Number(diamond.dataset.dragStart);delete diamond.dataset.dragStart;
+          const rect=$('timelineScroll').getBoundingClientRect(),to=Math.max(1,Math.min(state.total,Math.round((e.clientX-rect.left+$('timelineScroll').scrollLeft)/28)+1));
+          if(from===to)return;
+          const current=state.objects.find(item=>item.id===o.id);if(!current)return;
+          const moved=Engine.moveKeyframe(current,from,to);
+          if(moved.keyframes.some(kf=>kf.frame===to)&&!current.keyframes.some(kf=>kf.frame===to)){snapshot();state.objects=state.objects.map(item=>item.id===o.id?moved:item);updateTimeline();toast('Keyframe moved to frame '+to);}
+          else if(!current.keyframes.some(kf=>kf.frame===to)){snapshot();state.objects=state.objects.map(item=>item.id===o.id?moved:item);updateTimeline();toast('Keyframe moved to frame '+to);}
+          else toast('A keyframe already exists there');
+        });
+        diamond.addEventListener('pointerdown',e=>{e.stopPropagation();diamond.dataset.dragStart=String(k.frame);});
+        diamond.addEventListener('contextmenu',e=>{e.preventDefault();if(k.frame===1){toast('The base keyframe cannot be deleted');return;}snapshot();state.objects=state.objects.map(item=>item.id===o.id?Engine.removeKeyframe(item,k.frame):item);updateTimeline();render();toast('Keyframe deleted');});
+        row.append(diamond);
+      });
+      row.append(makePlayhead());lane.append(row);
+    });
+    const easingControl=$('keyframeEasing'),selected=state.objects.find(o=>o.id===state.selected),activeKey=selected?Engine.getKeyframeAt(selected,state.frame):null;
     if(easingControl){easingControl.disabled=!activeKey;easingControl.value=activeKey?.easing||'linear';}
     $('currentFrameLabel').textContent=String(state.frame).padStart(2,'0');$('totalFramesLabel').textContent=String(state.total).padStart(2,'0');
     const seconds=(state.frame-1)/state.fps,minutes=Math.floor(seconds/60),secs=Math.floor(seconds%60),frames=(state.frame-1)%state.fps;
@@ -324,8 +350,8 @@
   }
   function setFrame(n){state.frame=Math.max(1,Math.min(state.total,n));render();updateTimeline();updateInspector();}
   function stop(){state.playing=false;cancelAnimationFrame(state.raf);$('playBtn').textContent='▶';}
-  function play(timestamp){if(state.playing){stop();return;}state.playing=true;state.lastTick=0;$('playBtn').textContent='Ⅱ';const step=1000/state.fps;
-    const tick=now=>{if(!state.playing)return;if(!state.lastTick)state.lastTick=now;const elapsed=now-state.lastTick;if(elapsed>=step){const advance=Math.floor(elapsed/step);state.lastTick+=advance*step;state.frame=((state.frame-1+advance)%state.total)+1;render();updateTimeline();updateInspector();}state.raf=requestAnimationFrame(tick);};state.raf=requestAnimationFrame(tick);
+  function play(timestamp){if(state.playing){stop();return;}if(state.frame>=state.total&&!state.loop)setFrame(1);state.playing=true;state.lastTick=0;$('playBtn').textContent='Ⅱ';const step=1000/(state.fps*state.playbackSpeed);
+    const tick=now=>{if(!state.playing)return;if(!state.lastTick)state.lastTick=now;const elapsed=now-state.lastTick;if(elapsed>=step){const advance=Math.floor(elapsed/step);state.lastTick+=advance*step;const next=state.frame+advance;if(next>state.total&&!state.loop){state.frame=state.total;render();updateTimeline();updateInspector();stop();return;}state.frame=state.loop?((next-1)%state.total)+1:Math.min(state.total,next);render();updateTimeline();updateInspector();}state.raf=requestAnimationFrame(tick);};state.raf=requestAnimationFrame(tick);
   }
   document.querySelectorAll('.tool-btn[data-tool],.mobile-tool[data-tool]').forEach(b=>b.addEventListener('click',()=>{selectTool(b.dataset.tool);document.querySelectorAll('.mobile-tool[data-tool]').forEach(x=>x.classList.toggle('active',x.dataset.tool===b.dataset.tool));}));
   $('mobileUndoBtn').addEventListener('click',undo);$('mobileRedoBtn').addEventListener('click',redo);
@@ -350,6 +376,8 @@
     render();
     toast('Onion Skin '+(state.onionSkin?'enabled':'disabled'));
   });
+  $('playbackSpeed').addEventListener('change',e=>{state.playbackSpeed=Math.max(.25,Math.min(4,Number(e.target.value)||1));if(state.playing){stop();play();}});
+  $('loopPlayback').addEventListener('change',e=>{state.loop=e.target.checked;});
   $('keyframeEasing').addEventListener('change',e=>{const raw=state.objects.find(o=>o.id===state.selected);if(!raw||!Engine.getKeyframeAt(raw,state.frame))return;snapshot();state.objects=state.objects.map(o=>o.id===raw.id?Engine.setKeyframeEasing(o,state.frame,e.target.value):o);updateTimeline();toast('Keyframe easing updated');});
   $('playBtn').addEventListener('click',()=>play());$('firstFrameBtn').addEventListener('click',()=>setFrame(1));$('lastFrameBtn').addEventListener('click',()=>setFrame(state.total));$('prevFrameBtn').addEventListener('click',()=>setFrame(state.frame-1));$('nextFrameBtn').addEventListener('click',()=>setFrame(state.frame+1));
   $('addFrameBtn').addEventListener('click',()=>{if(state.total>=240)return;snapshot();state.total=Math.min(240,state.total+1);setFrame(state.total);updateHistoryControls();toast('Frame '+state.total+' added');});
@@ -360,7 +388,7 @@
   $('openProjectBtn').addEventListener('click',()=>$('projectFileInput').click());
   $('projectFileInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='MotionForge2D'||!Array.isArray(data.objects))throw Error('Invalid project');stop();state.objects=data.objects.map((o,i)=>normalizeLayerObject(o,i));state.fps=Math.max(1,Math.min(60,Math.floor(Number(data.fps)||24)));state.total=Math.max(1,Math.min(240,Math.floor(Number(data.totalFrames)||48)));state.frame=Math.max(1,Math.min(state.total,Math.floor(Number(data.currentFrame)||1)));$('fpsInput').value=state.fps;state.history=[];state.future=[];state.selected=null;updateHistoryControls();render();updateInspector();updateTimeline();$('saveState').textContent=file.name;toast('Project opened');}catch(err){toast('Could not open this project file');}e.target.value='';});
   $('newProjectBtn').addEventListener('click',()=>{if(state.objects.length&&!confirm('Start a new project? Unsaved changes will be lost.'))return;stop();state.objects=[];state.history=[];state.future=[];state.selected=null;state.frame=1;state.total=48;state.fps=24;$('fpsInput').value=24;updateHistoryControls();render();updateInspector();updateTimeline();$('saveState').textContent='Local project';toast('New project ready');});
-  $('timelineScroll').addEventListener('click',e=>{if(e.target.classList.contains('keyframe'))return;const r=$('timelineScroll').getBoundingClientRect();setFrame(Math.floor((e.clientX-r.left+$('timelineScroll').scrollLeft)/28)+1);});
+  $('ruler').addEventListener('click',e=>{const r=$('timelineScroll').getBoundingClientRect();setFrame(Math.floor((e.clientX-r.left+$('timelineScroll').scrollLeft)/28)+1);});
   document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName)||document.activeElement.isContentEditable)return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return;}if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return;}if(e.code==='Space'){e.preventDefault();if(state.playing)stop();else play();}if(e.key==='Delete'||e.key==='Backspace')$('deleteObjectBtn').click();if(e.key.toLowerCase()==='i')addKeyframe();const keys={v:'select',p:'pencil',r:'rect',o:'ellipse',l:'line',t:'text'};if(keys[e.key.toLowerCase()])selectTool(keys[e.key.toLowerCase()]);});
   render();updateInspector();updateTimeline();updateHistoryControls();selectTool('select');
 })();
