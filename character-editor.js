@@ -114,13 +114,14 @@
   }
   function insert(){
    if(!asset||!parts().length)return;
-   save();options.onInsert?.(clone(asset));root.classList.remove('open');
+   save();options.onInsert?.(clone(asset));close();
   }
-  function open(){root.classList.add('open');if(!asset)asset=assets[0]?clone(assets[0]):makeAsset();selected=asset.parts[0]?.id||null;refreshLibrary();render();}
+  function close(){root.classList.remove('open');root.setAttribute('aria-hidden','true');}
+  function open(){root.classList.add('open');root.setAttribute('aria-hidden','false');if(!asset)asset=assets[0]?clone(assets[0]):makeAsset();selected=asset.parts[0]?.id||null;refreshLibrary();render();}
   root.addEventListener('click',e=>{
    const button=e.target.closest('[data-action]');if(!button)return;
    const action=button.dataset.action;
-   if(action==='close')root.classList.remove('open');
+   if(action==='close')close();
    if(action==='new'){asset=makeAsset();selected=asset.parts[0]?.id||null;refreshLibrary();render();}
    if(action==='add-ellipse')addPart('ellipse');if(action==='add-rect')addPart('rect');
    if(action==='remove'&&current()){asset.parts=parts().filter(p=>p.id!==selected);selected=asset.parts[0]?.id||null;render();}
@@ -137,9 +138,9 @@
    renderParts();draw();
   }));
   field('asset-name').addEventListener('input',e=>{if(asset)asset.name=e.target.value;});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))root.classList.remove('open');});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))close();});
   refreshLibrary();render();
-  return {open,close:()=>root.classList.remove('open'),getAssets:()=>clone(assets),setAssets:list=>{assets=(Array.isArray(list)?list:[]).map(cleanAsset).filter(Boolean);if(asset&&!assets.some(a=>a.id===asset.id))asset=null;refreshLibrary();render();}};
+  return {open,close,getAssets:()=>clone(assets),setAssets:list=>{assets=(Array.isArray(list)?list:[]).map(cleanAsset).filter(Boolean);if(asset&&!assets.some(a=>a.id===asset.id))asset=null;refreshLibrary();render();}};
  }
- window.MotionForgeCharacterEditor={init};
+ window.MotionForgeCharacterEditor={init,createTemplate:()=>({id:makeId(),type:'character',name:'New Character',width:300,height:360,parts:defaults()}),sanitizeAsset:cleanAsset};
 })();
