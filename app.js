@@ -1,7 +1,7 @@
 (() => {
   const $=id=>document.getElementById(id), Engine=window.MotionForgeAnimation;
   const canvas=$('artboard'),ctx=canvas.getContext('2d');
-  const state={tool:'select',fill:'#8b7cff',stroke:'#e9e7f2',width:4,opacity:1,zoom:1,frame:1,total:48,fps:24,objects:[],selected:null,drawing:null,drag:null,history:[],future:[],playing:false,lastTick:0,raf:0};
+  const state={tool:'select',fill:'#8b7cff',stroke:'#e9e7f2',width:4,opacity:1,zoom:1,frame:1,total:48,fps:24,objects:[],selected:null,drawing:null,drag:null,history:[],future:[],playing:false,lastTick:0,raf:0,onionSkin:false};
   const toast=message=>{const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2100);};
   const clone=v=>JSON.parse(JSON.stringify(v));
   function snapshot(){state.history.push(JSON.stringify(state.objects));if(state.history.length>80)state.history.shift();state.future=[];}
@@ -24,6 +24,19 @@
   }
   function render(){
     ctx.clearRect(0,0,canvas.width,canvas.height);
+    if(state.onionSkin){
+      const ghosts=[{offset:-2,color:'#36bde8',opacity:.09},{offset:-1,color:'#36bde8',opacity:.19},{offset:1,color:'#ff9a55',opacity:.19},{offset:2,color:'#ff9a55',opacity:.09}];
+      ghosts.forEach(ghost=>{
+        const frame=state.frame+ghost.offset;
+        if(frame<1||frame>state.total)return;
+        state.objects.forEach(raw=>{
+          if(raw.visible===false)return;
+          const original=Engine.evaluateObject(raw,frame);
+          const tinted={...original,fill:ghost.color,stroke:ghost.color,opacity:(original.opacity??1)*ghost.opacity};
+          drawObject(tinted,ctx,false);
+        });
+      });
+    }
     state.objects.forEach(raw=>{if(raw.visible===false)return;let o=pose(raw);if(state.drag&&state.drag.id===raw.id&&state.drag.preview)o={...o,...state.drag.preview};drawObject(o,ctx,raw.id===state.selected);});
     if(state.drawing)drawObject(state.drawing);
     $('canvasHint').style.display=state.objects.length?'none':'block';
@@ -111,6 +124,14 @@
   $('zoomInBtn').addEventListener('click',()=>zoom(.1));$('zoomOutBtn').addEventListener('click',()=>zoom(-.1));$('fitBtn').addEventListener('click',()=>{state.zoom=1;applyZoom();});
   function zoom(d){state.zoom=Math.max(.5,Math.min(1.5,state.zoom+d));applyZoom();}
   function applyZoom(){document.querySelector('.canvas-board').style.width=(Math.min(86,86*state.zoom))+'%';$('zoomLabel').textContent=Math.round(state.zoom*100)+'%';}
+  $('onionSkinBtn').addEventListener('click',()=>{
+    state.onionSkin=!state.onionSkin;
+    $('onionSkinBtn').textContent='Onion Skin: '+(state.onionSkin?'On':'Off');
+    $('onionSkinBtn').classList.toggle('active',state.onionSkin);
+    $('onionSkinBtn').setAttribute('aria-pressed',String(state.onionSkin));
+    render();
+    toast('Onion Skin '+(state.onionSkin?'enabled':'disabled'));
+  });
   $('playBtn').addEventListener('click',()=>play());$('firstFrameBtn').addEventListener('click',()=>setFrame(1));$('lastFrameBtn').addEventListener('click',()=>setFrame(state.total));$('prevFrameBtn').addEventListener('click',()=>setFrame(state.frame-1));$('nextFrameBtn').addEventListener('click',()=>setFrame(state.frame+1));
   $('addFrameBtn').addEventListener('click',()=>{state.total=Math.min(240,state.total+1);setFrame(state.total);toast('Frame '+state.total+' added');});
   $('fpsInput').addEventListener('change',e=>{state.fps=Math.max(1,Math.min(60,+e.target.value||24));e.target.value=state.fps;if(state.playing){stop();play();}});
