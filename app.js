@@ -336,7 +336,7 @@
           else if(!current.keyframes.some(kf=>kf.frame===to)){snapshot();state.objects=state.objects.map(item=>item.id===o.id?moved:item);updateTimeline();toast('Keyframe moved to frame '+to);}
           else toast('A keyframe already exists there');
         });
-        diamond.addEventListener('pointerdown',e=>{e.stopPropagation();diamond.dataset.dragStart=String(k.frame);});
+        diamond.addEventListener('pointerdown',e=>{e.stopPropagation();diamond.dataset.dragStart=String(k.frame);document.addEventListener('pointerup',()=>{if(!diamond.dataset.dragStart)return;const from=Number(diamond.dataset.dragStart);delete diamond.dataset.dragStart;const rect=$('timelineScroll').getBoundingClientRect(),to=Math.max(1,Math.min(state.total,Math.round((e.clientX-rect.left+$('timelineScroll').scrollLeft)/28)+1));if(from===to)return;const current=state.objects.find(item=>item.id===o.id);if(!current||current.keyframes.some(kf=>kf.frame===to)){toast('A keyframe already exists there');return;}const moved=Engine.moveKeyframe(current,from,to);snapshot();state.objects=state.objects.map(item=>item.id===o.id?moved:item);updateTimeline();toast('Keyframe moved to frame '+to);},{once:true});});
         diamond.addEventListener('contextmenu',e=>{e.preventDefault();if(k.frame===1){toast('The base keyframe cannot be deleted');return;}snapshot();state.objects=state.objects.map(item=>item.id===o.id?Engine.removeKeyframe(item,k.frame):item);updateTimeline();render();toast('Keyframe deleted');});
         row.append(diamond);
       });
