@@ -101,7 +101,7 @@
   }
   function renderInspector(){
    const p=current();
-   ['name','type','x','y','w','h','rotation','width','fill','stroke','visible'].forEach(k=>{const el=field(k);el.disabled=!p;if(!p)return;if(k==='visible')el.checked=p.visible;else el.value=p[k];});
+   const driven=!!(p&&asset?.deformation&&[...asset.deformation.segments,...asset.deformation.joints].some(x=>x.partId===p.id));['name','type','x','y','w','h','rotation','width','fill','stroke','visible'].forEach(k=>{const el=field(k);el.disabled=!p||(driven&&['x','y','w','h','rotation','type'].includes(k));if(!p)return;if(k==='visible')el.checked=p.visible;else el.value=p[k];});
    field('asset-name').value=asset?.name||'';field('asset-name').disabled=!asset;
    $('[data-action="remove"]').disabled=!p;
    $('[data-action="back"]').disabled=!p; $('[data-action="front"]').disabled=!p;
@@ -180,11 +180,11 @@
    if(action==='save')save();if(action==='insert')insert();
    if(action==='back'&&current()){const p=current(),min=Math.min(...parts().map(x=>x.order));p.order=min-1;render();}
    if(action==='front'&&current()){const p=current(),max=Math.max(...parts().map(x=>x.order));p.order=max+1;render();}
-   if(action==='create-rig'&&asset){asset=autoBind({...asset,rig:window.MotionForgeRigging.createRig(),attachments:{}});asset=window.MotionForgeDeformation.segmentCharacter(asset);selectedBone=asset.rig.bones[0]?.id||null;persistAssets();render();}
+   if(action==='create-rig'&&asset){if(asset.deformation){const generated=new Set([...asset.deformation.segments,...asset.deformation.joints].map(x=>x.partId));asset.parts=asset.parts.filter(p=>!generated.has(p.id));}asset=autoBind({...asset,rig:window.MotionForgeRigging.createRig(),attachments:{},deformation:null});asset=window.MotionForgeDeformation.segmentCharacter(asset);selectedBone=asset.rig.bones[0]?.id||null;persistAssets();render();}
    if(action==='segment-limbs'&&asset){try{asset=window.MotionForgeDeformation.segmentCharacter(asset);selected=asset.deformation.segments[0]?.partId||selected;persistAssets();render();$('[data-role="deformation-status"]').textContent='Articulated limb setup rebuilt: '+asset.deformation.segments.length+' segments and '+asset.deformation.joints.length+' joints.';}catch(err){$('[data-role="deformation-status"]').textContent=err.message;}}
    if(action==='add-bone'&&asset){if(!asset.rig)asset.rig=window.MotionForgeRigging.createRig();const result=window.MotionForgeRigging.addBone(asset.rig,{name:'New bone',parentId:selectedBone});asset.rig=result.rig;selectedBone=result.bone.id;render();}
    if(action==='bind-part'&&asset?.rig&&current()&&selectedBone){const result=window.MotionForgeRigging.bindPart(asset.rig,current(),selectedBone);asset.rig=result.rig;asset.attachments[current().id]=result.attachment;render();}
-   if(action==='unbind-part'&&asset?.rig&&current()){asset.rig=window.MotionForgeRigging.unbindPart(asset.rig,current().id);delete asset.attachments[current().id];render();}
+   if(action==='unbind-part'&&asset?.rig&&current()){const partId=current().id;asset.rig=window.MotionForgeRigging.unbindPart(asset.rig,partId);delete asset.attachments[partId];if(asset.deformation){asset.deformation.segments=asset.deformation.segments.filter(x=>x.partId!==partId);asset.deformation.joints=asset.deformation.joints.filter(x=>x.partId!==partId);}persistAssets();render();}
    if(action==='solve-ik'&&asset?.rig)solveIK();
    if(action==='pose-key')keyPose(false);if(action==='pose-key-all')keyPose(true);
    if(action==='pose-prev')options.setCurrentFrame?.(Math.max(1,currentFrame-1));if(action==='pose-next')options.setCurrentFrame?.(currentFrame+1);
