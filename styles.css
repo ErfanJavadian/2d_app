@@ -204,3 +204,16 @@ button{ -webkit-tap-highlight-color:transparent; touch-action:manipulation }
 
 /* Articulated limb segmentation and joint status */
 .deformation-status{font-size:9px;line-height:1.55;color:#a8c9bc;background:#1e302d;border:1px solid #315148;border-radius:5px;padding:7px}.rig-panel [data-action="segment-limbs"]{border-color:#477b69;background:#20382f;color:#c6f3df}.rig-panel .deformation-status{margin:2px 0 5px}
+
+
+/* Facial animation and manual viseme controls */
+.facial-animation-panel{margin-top:10px;padding:10px 0;border-top:1px solid #3a4052;display:flex;flex-direction:column;gap:7px}
+.facial-animation-panel label{display:flex;flex-direction:column;gap:4px;color:#9297aa;font-size:9px}
+.facial-animation-panel input,.facial-animation-panel select{width:100%;min-width:0;background:#202431;border:1px solid #41475a;border-radius:5px;color:#e7e8f0;padding:7px;font-size:10px}
+.facial-animation-panel input[type="range"]{padding:0;accent-color:#a99cff}
+.facial-animation-panel>button{border:1px solid #6c629e;border-radius:5px;background:#302b48;color:#e4e0ff;padding:8px;font-size:10px}
+.facial-animation-panel .face-control-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.facial-animation-panel .face-control-grid label{min-width:0}
+.facial-animation-panel .face-control-grid input{min-height:18px}
+.facial-animation-panel button:disabled{opacity:.35}
+@media(max-width:760px){.facial-animation-panel{grid-column:1/-1}.facial-animation-panel input,.facial-animation-panel select{min-height:34px}.facial-animation-panel input[type="range"]{min-height:22px}}
