@@ -7,30 +7,26 @@
  const makeId=()=> 'char-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
  const partId=()=> 'part-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
  const defaults=()=>[
-  {name:'Head',type:'ellipse',x:105,y:18,w:90,h:86,fill:'#f2c7a5',stroke:'#342d38',width:3},
-  {name:'Hair',type:'ellipse',x:105,y:8,w:90,h:42,fill:'#49352f',stroke:'#342d38',width:3},
-  {name:'Body',type:'rect',x:112,y:112,w:76,h:105,fill:'#6f72d8',stroke:'#342d38',width:3},
-  {name:'Left arm',type:'rect',x:78,y:122,w:30,h:92,fill:'#f2c7a5',stroke:'#342d38',width:3,rotation:12},
-  {name:'Right arm',type:'rect',x:192,y:122,w:30,h:92,fill:'#f2c7a5',stroke:'#342d38',width:3,rotation:-12},
-  {name:'Left leg',type:'rect',x:116,y:218,w:30,h:105,fill:'#34445f',stroke:'#342d38',width:3},
-  {name:'Right leg',type:'rect',x:154,y:218,w:30,h:105,fill:'#34445f',stroke:'#342d38',width:3},
-  {name:'Left eye',type:'ellipse',x:128,y:48,w:10,h:14,fill:'#29252e',stroke:'#29252e',width:1},
-  {name:'Right eye',type:'ellipse',x:163,y:48,w:10,h:14,fill:'#29252e',stroke:'#29252e',width:1},
-  {name:'Mouth',type:'rect',x:142,y:82,w:18,h:4,fill:'#a84d5a',stroke:'#a84d5a',width:1}
- ].map((p,i)=>({...p,id:partId(),rotation:p.rotation||0,opacity:1,visible:true,order:i}));
+  {name:'Body',type:'rect',x:112,y:112,w:76,h:105,fill:'#6f72d8',stroke:'#342d38',width:3,order:10},
+  {name:'Head',type:'ellipse',x:105,y:18,w:90,h:86,fill:'#f2c7a5',stroke:'#342d38',width:3,order:30},
+  {name:'Hair',type:'ellipse',x:105,y:8,w:90,h:42,fill:'#49352f',stroke:'#342d38',width:3,order:31},
+  {name:'Left eye',type:'ellipse',x:128,y:48,w:10,h:14,fill:'#29252e',stroke:'#29252e',width:1,order:32},
+  {name:'Right eye',type:'ellipse',x:163,y:48,w:10,h:14,fill:'#29252e',stroke:'#29252e',width:1,order:33},
+  {name:'Mouth',type:'rect',x:142,y:82,w:18,h:4,fill:'#a84d5a',stroke:'#a84d5a',width:1,order:34}
+ ].map((p,i)=>({...p,id:partId(),rotation:p.rotation||0,opacity:1,visible:true,order:Number.isFinite(p.order)?p.order:i}));
  function cleanPart(p,i){
   const n=v=>Number.isFinite(Number(v))?Number(v):0;
   return {id:typeof p.id==='string'?p.id:partId(),name:typeof p.name==='string'?p.name.slice(0,48):'Part '+(i+1),
    type:p.type==='rect'?'rect':'ellipse',x:n(p.x),y:n(p.y),w:Math.max(1,n(p.w)),h:Math.max(1,n(p.h)),
    fill:typeof p.fill==='string'?p.fill:'#8b7cff',stroke:typeof p.stroke==='string'?p.stroke:'#342d38',
    width:Math.max(0,Math.min(32,n(p.width??2))),rotation:n(p.rotation),opacity:Math.max(0,Math.min(1,n(p.opacity??1))),
-   visible:p.visible!==false,order:Number.isFinite(Number(p.order))?Number(p.order):i};
+   visible:p.visible!==false,order:Number.isFinite(Number(p.order))?Number(p.order):i,cornerRadius:Math.max(0,Math.min(128,n(p.cornerRadius??0)))};
  }
  function cleanAsset(a){
   if(!a||a.type!=='character'||!Array.isArray(a.parts))return null;
   return {id:typeof a.id==='string'?a.id:makeId(),type:'character',name:typeof a.name==='string'?a.name.slice(0,80):'Character',
    width:Math.max(1,Math.min(2000,Number(a.width)||300)),height:Math.max(1,Math.min(2000,Number(a.height)||360)),
-   parts:a.parts.slice(0,200).map(cleanPart),faceBase:Array.isArray(a.faceBase)?a.faceBase.slice(0,40).map(cleanPart):a.parts.filter(p=>/eye|mouth/i.test(p.name||'')).map(cleanPart),expression:['neutral','happy','surprised'].includes(a.expression)?a.expression:'neutral',rig:a.rig?window.MotionForgeRigging.normalizeRig(a.rig):null,attachments:a.attachments&&typeof a.attachments==='object'?clone(a.attachments):{}};
+   parts:a.parts.slice(0,200).map(cleanPart),faceBase:Array.isArray(a.faceBase)?a.faceBase.slice(0,40).map(cleanPart):a.parts.filter(p=>/eye|mouth/i.test(p.name||'')).map(cleanPart),expression:['neutral','happy','surprised'].includes(a.expression)?a.expression:'neutral',rig:a.rig?window.MotionForgeRigging.normalizeRig(a.rig):null,attachments:a.attachments&&typeof a.attachments==='object'?clone(a.attachments):{},deformation:a.deformation?window.MotionForgeDeformation.normalizeMetadata(a.deformation,a.parts,a.rig?window.MotionForgeRigging.normalizeRig(a.rig):null):null};
  }
  function init(options){
   const root=document.getElementById('characterStudio');if(!root)return null;
@@ -41,7 +37,7 @@
     <div class="character-toolbar"><label>Character library <select data-field="library"><option value="">New character</option></select></label><button data-action="new">New template</button><button data-action="add-ellipse">+ Ellipse part</button><button data-action="add-rect">+ Rect part</button><label class="character-expression-label">Face <select data-field="expression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="surprised">Surprised</option></select></label><span class="character-spacer"></span><button class="character-primary" data-action="save">Save asset</button><button class="character-insert" data-action="insert">Insert into canvas</button></div>
     <div class="character-workspace">
      <aside class="character-parts"><div class="character-section-title">BODY PARTS <span data-role="part-count">0</span></div><div class="character-part-list" data-role="parts"></div><button class="character-remove" data-action="remove">Remove selected part</button>
-      <section class="rig-panel"><div class="character-section-title">SKELETON / RIG</div><button data-action="create-rig">Create skeleton</button><button data-action="add-bone">＋ Add bone</button><div class="rig-bone-list" data-role="bones"></div><label>Bone name<input data-field="bone-name" type="text" maxlength="48"></label><div class="character-number-grid"><label>Local X<input data-field="bone-x" type="number"></label><label>Local Y<input data-field="bone-y" type="number"></label><label>Length<input data-field="bone-length" type="number" min="0"></label><label>Angle °<input data-field="bone-angle" type="number"></label></div><label>Parent bone<select data-field="bone-parent"></select></label><button data-action="bind-part">Bind selected part to bone</button><button data-action="unbind-part">Unbind selected part</button><div class="ik-panel"><div class="character-section-title">INVERSE KINEMATICS / 2-BONE IK</div><label>Upper bone<select data-field="ik-root"></select></label><label>End bone<select data-field="ik-end"></select></label><div class="character-number-grid"><label>Target X<input data-field="ik-x" type="number" step="1"></label><label>Target Y<input data-field="ik-y" type="number" step="1"></label></div><label>Bend direction<select data-field="ik-bend"><option value="1">Positive</option><option value="-1">Negative</option></select></label><button data-action="solve-ik">Solve IK target</button><p class="character-note" data-role="ik-status">Drag the gold target in the preview or enter X/Y, then watch the chain solve.</p></div><div class="skeletal-animation-panel"><div class="character-section-title">SKELETAL ANIMATION / TRACK</div><div class="character-number-grid"><label>Frame<input data-field="pose-frame" type="number" min="1" value="1"></label><label>Selected bone keys<input data-field="pose-key-count" type="text" value="0" readonly></label></div><div class="character-layer-actions"><button data-action="pose-prev">◂ Previous</button><button data-action="pose-next">Next ▸</button></div><button data-action="pose-key">◆ Keyframe selected bone</button><button data-action="pose-key-all">◆ Keyframe full pose</button><div class="pose-key-list" data-role="pose-keys"></div><p class="character-note" data-role="pose-status">Select a bone, pose it, then record a keyframe. Playback follows the main timeline.</p></div><p class="character-note" data-role="rig-status">Create a skeleton, select a bone, then bind a body part.</p></section>
+      <section class="rig-panel"><div class="character-section-title">SKELETON / RIG</div><button data-action="create-rig">Create skeleton</button><button data-action="segment-limbs">Build articulated limbs</button><div class="deformation-status" data-role="deformation-status">No segmented limb setup yet.</div><button data-action="add-bone">＋ Add bone</button><div class="rig-bone-list" data-role="bones"></div><label>Bone name<input data-field="bone-name" type="text" maxlength="48"></label><div class="character-number-grid"><label>Local X<input data-field="bone-x" type="number"></label><label>Local Y<input data-field="bone-y" type="number"></label><label>Length<input data-field="bone-length" type="number" min="0"></label><label>Angle °<input data-field="bone-angle" type="number"></label></div><label>Parent bone<select data-field="bone-parent"></select></label><button data-action="bind-part">Bind selected part to bone</button><button data-action="unbind-part">Unbind selected part</button><div class="ik-panel"><div class="character-section-title">INVERSE KINEMATICS / 2-BONE IK</div><label>Upper bone<select data-field="ik-root"></select></label><label>End bone<select data-field="ik-end"></select></label><div class="character-number-grid"><label>Target X<input data-field="ik-x" type="number" step="1"></label><label>Target Y<input data-field="ik-y" type="number" step="1"></label></div><label>Bend direction<select data-field="ik-bend"><option value="1">Positive</option><option value="-1">Negative</option></select></label><button data-action="solve-ik">Solve IK target</button><p class="character-note" data-role="ik-status">Drag the gold target in the preview or enter X/Y, then watch the chain solve.</p></div><div class="skeletal-animation-panel"><div class="character-section-title">SKELETAL ANIMATION / TRACK</div><div class="character-number-grid"><label>Frame<input data-field="pose-frame" type="number" min="1" value="1"></label><label>Selected bone keys<input data-field="pose-key-count" type="text" value="0" readonly></label></div><div class="character-layer-actions"><button data-action="pose-prev">◂ Previous</button><button data-action="pose-next">Next ▸</button></div><button data-action="pose-key">◆ Keyframe selected bone</button><button data-action="pose-key-all">◆ Keyframe full pose</button><div class="pose-key-list" data-role="pose-keys"></div><p class="character-note" data-role="pose-status">Select a bone, pose it, then record a keyframe. Playback follows the main timeline.</p></div><p class="character-note" data-role="rig-status">Create a skeleton, select a bone, then bind a body part.</p></section>
       <p>Each part is an independent editable vector object. Arrange front-to-back using the arrows.</p></aside>
      <section class="character-preview"><div class="character-preview-top"><span>LIVE PREVIEW</span><span data-role="dimensions">300 × 360</span></div><canvas data-role="preview" width="420" height="480"></canvas><div class="character-preview-foot">Character parts · vector preview</div></section>
      <aside class="character-properties"><div class="character-section-title">PART INSPECTOR</div>
@@ -70,18 +66,26 @@
    ctx.clearRect(0,0,preview.width,preview.height);ctx.fillStyle='#202431';ctx.fillRect(0,0,preview.width,preview.height);
    const scale=Math.min((preview.width-44)/(asset?.width||300),(preview.height-44)/(asset?.height||360));
    const ox=(preview.width-(asset?.width||300)*scale)/2,oy=(preview.height-(asset?.height||360)*scale)/2;
+   const evaluated=asset?.rig?window.MotionForgeDeformation.evaluate(asset,currentFrame):null;
+   const previewParts=evaluated?.parts||parts(),poseRig=evaluated?.rig||null;
    ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);
    ctx.strokeStyle='#ffffff18';ctx.lineWidth=1/scale;ctx.strokeRect(0,0,asset?.width||300,asset?.height||360);
-   parts().filter(p=>p.visible).slice().sort((a,b)=>a.order-b.order).forEach(raw=>{
-    const p=asset?.rig&&asset.attachments?.[raw.id]?window.MotionForgeRigging.transformPart(raw,window.MotionForgeRigging.evaluateRig(asset.rig,currentFrame),asset.attachments):raw;
+   previewParts.filter(p=>p.visible).slice().sort((a,b)=>a.order-b.order).forEach(p=>{
     const cx=p.x+p.w/2,cy=p.y+p.h/2;ctx.save();ctx.translate(cx,cy);ctx.rotate(p.rotation*Math.PI/180);ctx.globalAlpha=p.opacity;
     ctx.fillStyle=p.fill;ctx.strokeStyle=p.stroke;ctx.lineWidth=p.width;
-    if(p.type==='rect'){ctx.beginPath();ctx.rect(-p.w/2,-p.h/2,p.w,p.h);ctx.fill();if(p.width)ctx.stroke();}
-    else{ctx.beginPath();ctx.ellipse(0,0,p.w/2,p.h/2,0,0,Math.PI*2);ctx.fill();if(p.width)ctx.stroke();}
+    if(p.type==='rect'){
+     ctx.beginPath();
+     if(p.cornerRadius>0){
+      const x=-p.w/2,y=-p.h/2,w=p.w,h=p.h,r=Math.min(p.cornerRadius,w/2,h/2);
+      if(typeof ctx.roundRect==='function')ctx.roundRect(x,y,w,h,r);
+      else{ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();}
+     }else ctx.rect(-p.w/2,-p.h/2,p.w,p.h);
+     ctx.fill();if(p.width)ctx.stroke();
+    }else{ctx.beginPath();ctx.ellipse(0,0,p.w/2,p.h/2,0,0,Math.PI*2);ctx.fill();if(p.width)ctx.stroke();}
     if(p.id===selected){ctx.globalAlpha=1;ctx.setLineDash([4/scale,3/scale]);ctx.strokeStyle='#a99cff';ctx.lineWidth=1.5/scale;ctx.strokeRect(-p.w/2-3/scale,-p.h/2-3/scale,p.w+6/scale,p.h+6/scale);}
     ctx.restore();
    });
-   if(asset?.rig){const poseRig=window.MotionForgeRigging.evaluateRig(asset.rig,currentFrame),globals=window.MotionForgeRigging.globals(poseRig);globals.forEach((g,bid)=>{const bone=poseRig.bones.find(b=>b.id===bid);if(!bone.visible)return;ctx.beginPath();ctx.moveTo(g.x,g.y);ctx.lineTo(g.endX,g.endY);ctx.lineWidth=(bid===selectedBone?5:3)/scale;ctx.strokeStyle=bid===selectedBone?'#ffe08a':'#77d8ff';ctx.stroke();ctx.beginPath();ctx.arc(g.x,g.y,(bid===selectedBone?6:4)/scale,0,Math.PI*2);ctx.fillStyle=bid===selectedBone?'#ffe08a':'#77d8ff';ctx.fill();ctx.beginPath();ctx.arc(g.endX,g.endY,3/scale,0,Math.PI*2);ctx.fill();});}
+   if(poseRig){const globals=window.MotionForgeRigging.globals(poseRig);globals.forEach((g,bid)=>{const bone=poseRig.bones.find(b=>b.id===bid);if(!bone.visible)return;ctx.beginPath();ctx.moveTo(g.x,g.y);ctx.lineTo(g.endX,g.endY);ctx.lineWidth=(bid===selectedBone?5:3)/scale;ctx.strokeStyle=bid===selectedBone?'#ffe08a':'#77d8ff';ctx.stroke();ctx.beginPath();ctx.arc(g.x,g.y,(bid===selectedBone?6:4)/scale,0,Math.PI*2);ctx.fillStyle=bid===selectedBone?'#ffe08a':'#77d8ff';ctx.fill();ctx.beginPath();ctx.arc(g.endX,g.endY,3/scale,0,Math.PI*2);ctx.fill();});}
    if(ikTarget){ctx.save();ctx.strokeStyle='#ffcb70';ctx.fillStyle='#ffcb70';ctx.lineWidth=2/scale;ctx.beginPath();ctx.arc(ikTarget.x,ikTarget.y,7/scale,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(ikTarget.x-11/scale,ikTarget.y);ctx.lineTo(ikTarget.x+11/scale,ikTarget.y);ctx.moveTo(ikTarget.x,ikTarget.y-11/scale);ctx.lineTo(ikTarget.x,ikTarget.y+11/scale);ctx.stroke();ctx.restore();}
    ctx.restore();$('[data-role="dimensions"]').textContent=(asset?.width||300)+' × '+(asset?.height||360);
   }
@@ -102,10 +106,30 @@
    $('[data-action="remove"]').disabled=!p;
    $('[data-action="back"]').disabled=!p; $('[data-action="front"]').disabled=!p;
   }
-  function autoBind(asset){if(!asset.rig)asset.rig=window.MotionForgeRigging.createRig();asset.attachments={};const find=name=>asset.rig.bones.find(b=>b.name===name)?.id;asset.parts.forEach(p=>{const n=p.name.toLowerCase();let target=null;if(/head|hair|eye|mouth/.test(n))target=find('Head');else if(/body|torso/.test(n))target=find('Spine');else if(/left.*arm|arm.*left/.test(n))target=find('Left upper arm');else if(/right.*arm|arm.*right/.test(n))target=find('Right upper arm');else if(/left.*leg|leg.*left/.test(n))target=find('Left thigh');else if(/right.*leg|leg.*right/.test(n))target=find('Right thigh');if(target){const result=window.MotionForgeRigging.bindPart(asset.rig,p,target);asset.rig=result.rig;asset.attachments[p.id]=result.attachment;}});return asset;}
+  function autoBind(asset){
+   if(!asset.rig)asset.rig=window.MotionForgeRigging.createRig();
+   asset.attachments=asset.attachments||{};
+   const find=name=>asset.rig.bones.find(b=>b.name===name)?.id;
+   asset.parts.forEach(p=>{
+    if(asset.rig.bindings?.[p.id])return;
+    const n=p.name.toLowerCase();let target=null;
+    if(/head|hair|eye|mouth/.test(n))target=find('Head');
+    else if(/body|torso/.test(n))target=find('Spine');
+    else if(/left.*forearm/.test(n))target=find('Left forearm');
+    else if(/right.*forearm/.test(n))target=find('Right forearm');
+    else if(/left.*upper arm|left.*arm|arm.*left/.test(n))target=find('Left upper arm');
+    else if(/right.*upper arm|right.*arm|arm.*right/.test(n))target=find('Right upper arm');
+    else if(/left.*shin/.test(n))target=find('Left shin');
+    else if(/right.*shin/.test(n))target=find('Right shin');
+    else if(/left.*thigh|left.*leg|leg.*left/.test(n))target=find('Left thigh');
+    else if(/right.*thigh|right.*leg|leg.*right/.test(n))target=find('Right thigh');
+    if(target){const result=window.MotionForgeRigging.bindPart(asset.rig,p,target);asset.rig=result.rig;asset.attachments[p.id]=result.attachment;}
+   });
+   return asset;
+  }
   function solveIK(){if(!asset?.rig)return false;try{ikTarget={x:Number(field('ik-x').value),y:Number(field('ik-y').value)};const result=window.MotionForgeRigging.solveTwoBoneIK(asset.rig,field('ik-root').value,field('ik-end').value,ikTarget.x,ikTarget.y,Number(field('ik-bend').value));asset.rig=result.rig;const root=asset.rig.bones.find(b=>b.id===field('ik-root').value),end=asset.rig.bones.find(b=>b.id===field('ik-end').value);if(root)asset.rig=window.MotionForgeRigging.recordBoneKeyframe(asset.rig,root.id,currentFrame,{x:root.x,y:root.y,angle:root.angle,length:root.length});if(end)asset.rig=window.MotionForgeRigging.recordBoneKeyframe(asset.rig,end.id,currentFrame,{x:end.x,y:end.y,angle:end.angle,length:end.length});persistAssets();$('[data-role="ik-status"]').textContent=result.reachable?'Target reached. IK pose auto-keyed at frame '+currentFrame+'.':'Target is outside reach; nearest reachable IK pose auto-keyed at frame '+currentFrame+'.';renderPoseTrack();draw();return true;}catch(err){$('[data-role="ik-status"]').textContent=err.message;return false;}}
   function moveIKTarget(event){const rect=preview.getBoundingClientRect(),px=(event.clientX-rect.left)*preview.width/rect.width,py=(event.clientY-rect.top)*preview.height/rect.height,scale=Math.min((preview.width-44)/(asset?.width||300),(preview.height-44)/(asset?.height||360)),ox=(preview.width-(asset?.width||300)*scale)/2,oy=(preview.height-(asset?.height||360)*scale)/2;ikTarget={x:Math.max(0,Math.min(asset?.width||300,(px-ox)/scale)),y:Math.max(0,Math.min(asset?.height||360,(py-oy)/scale))};field('ik-x').value=ikTarget.x.toFixed(1);field('ik-y').value=ikTarget.y.toFixed(1);solveIK();}
-  function renderRig(){const host=$('[data-role="bones"]');host.innerHTML='';const rig=asset?.rig;if(!rig){host.textContent='No skeleton yet.';$('[data-action="solve-ik"]').disabled=true;return;}rig.bones.forEach(b=>{const row=document.createElement('button');row.className='rig-bone'+(b.id===selectedBone?' selected':'');row.textContent=(b.parentId?'↳ ':'● ')+b.name;row.addEventListener('click',()=>{selectedBone=b.id;render();});host.append(row);});const bone=window.MotionForgeRigging.evaluateRig(rig,currentFrame).bones.find(b=>b.id===selectedBone);const parent=field('bone-parent');parent.innerHTML='<option value="">Root bone</option>';rig.bones.filter(b=>b.id!==selectedBone).forEach(b=>{const op=document.createElement('option');op.value=b.id;op.textContent=b.name;parent.append(op);});['name','x','y','length','angle'].forEach(k=>{const el=field('bone-'+k);el.disabled=!bone;if(bone)el.value=k==='name'?bone.name:bone[k];});parent.disabled=!bone;if(bone)parent.value=bone.parentId||'';$('[data-action="bind-part"]').disabled=!bone||!current();$('[data-action="unbind-part"]').disabled=!current()||!asset?.rig?.bindings?.[selected];const rootSelect=field('ik-root'),endSelect=field('ik-end'),oldRoot=rootSelect.value,oldEnd=endSelect.value;[rootSelect,endSelect].forEach(select=>{select.innerHTML='';rig.bones.forEach(b=>{const op=document.createElement('option');op.value=b.id;op.textContent=b.name;select.append(op);});});const defaultRoot=rig.bones.find(b=>b.name==='Left upper arm'&&rig.bones.some(c=>c.parentId===b.id))||rig.bones.find(b=>rig.bones.some(c=>c.parentId===b.id));rootSelect.value=rig.bones.some(b=>b.id===oldRoot)?oldRoot:(defaultRoot?.id||'');const rootBone=rig.bones.find(b=>b.id===rootSelect.value),children=rig.bones.filter(b=>b.parentId===rootBone?.id);endSelect.innerHTML='';children.forEach(b=>{const op=document.createElement('option');op.value=b.id;op.textContent=b.name;endSelect.append(op);});if(!children.some(b=>b.id===oldEnd))endSelect.value=children[0]?.id||'';field('ik-x').value=ikTarget.x;field('ik-y').value=ikTarget.y;$('[data-action="solve-ik"]').disabled=!rootSelect.value||!endSelect.value;$('[data-role="rig-status"]').textContent=bone?(current()?'Selected bone: '+bone.name+' · bind selected part to attach it.':'Selected bone: '+bone.name+' · choose a part to bind.'):'Select or create a bone. Rigid attachments follow parent-child transforms.';}
+  function renderRig(){const host=$('[data-role="bones"]');host.innerHTML='';const rig=asset?.rig;if(!rig){host.textContent='No skeleton yet.';$('[data-action="solve-ik"]').disabled=true;return;}rig.bones.forEach(b=>{const row=document.createElement('button');row.className='rig-bone'+(b.id===selectedBone?' selected':'');row.textContent=(b.parentId?'↳ ':'● ')+b.name;row.addEventListener('click',()=>{selectedBone=b.id;render();});host.append(row);});const bone=window.MotionForgeRigging.evaluateRig(rig,currentFrame).bones.find(b=>b.id===selectedBone);const parent=field('bone-parent');parent.innerHTML='<option value="">Root bone</option>';rig.bones.filter(b=>b.id!==selectedBone).forEach(b=>{const op=document.createElement('option');op.value=b.id;op.textContent=b.name;parent.append(op);});['name','x','y','length','angle'].forEach(k=>{const el=field('bone-'+k);el.disabled=!bone;if(bone)el.value=k==='name'?bone.name:bone[k];});parent.disabled=!bone;if(bone)parent.value=bone.parentId||'';$('[data-action="bind-part"]').disabled=!bone||!current();$('[data-action="unbind-part"]').disabled=!current()||!asset?.rig?.bindings?.[selected];const rootSelect=field('ik-root'),endSelect=field('ik-end'),oldRoot=rootSelect.value,oldEnd=endSelect.value;[rootSelect,endSelect].forEach(select=>{select.innerHTML='';rig.bones.forEach(b=>{const op=document.createElement('option');op.value=b.id;op.textContent=b.name;select.append(op);});});const defaultRoot=rig.bones.find(b=>b.name==='Left upper arm'&&rig.bones.some(c=>c.parentId===b.id))||rig.bones.find(b=>rig.bones.some(c=>c.parentId===b.id));rootSelect.value=rig.bones.some(b=>b.id===oldRoot)?oldRoot:(defaultRoot?.id||'');const rootBone=rig.bones.find(b=>b.id===rootSelect.value),children=rig.bones.filter(b=>b.parentId===rootBone?.id);endSelect.innerHTML='';children.forEach(b=>{const op=document.createElement('option');op.value=b.id;op.textContent=b.name;endSelect.append(op);});if(!children.some(b=>b.id===oldEnd))endSelect.value=children[0]?.id||'';field('ik-x').value=ikTarget.x;field('ik-y').value=ikTarget.y;$('[data-action="solve-ik"]').disabled=!rootSelect.value||!endSelect.value;$('[data-role="rig-status"]').textContent=bone?(current()?'Selected bone: '+bone.name+' · bind selected part to attach it.':'Selected bone: '+bone.name+' · choose a part to bind.'):'Select or create a bone. Rigid attachments follow parent-child transforms.';const d=asset?.deformation,ds=$('[data-role="deformation-status"]');if(ds)ds.textContent=d?.segments?.length?(d.segments.length+' articulated limb segments · '+d.joints.length+' elbow/knee joints'):'Legacy character: build articulated limbs to separate upper/lower sections.';}
   function renderPoseTrack(){
    const rig=asset?.rig,host=$('[data-role="pose-keys"]'),bone=rig?.bones.find(b=>b.id===selectedBone);
    field('pose-frame').value=currentFrame;field('pose-key-count').value=String(bone?.keyframes?.length||0);host.innerHTML='';
@@ -122,7 +146,7 @@
    asset.rig=rig;persistAssets();render();$('[data-role="pose-status"]').textContent=(all?'Full skeleton':'Selected bone')+' keyframe recorded at frame '+currentFrame+'.';
   }
   function render(){renderParts();renderInspector();renderRig();field('expression').value=asset?.expression||'neutral';renderPoseTrack();draw();}
-  function makeAsset(){const parts=defaults();return autoBind({id:makeId(),type:'character',name:'New Character',width:300,height:360,parts,faceBase:parts.filter(p=>/eye|mouth/i.test(p.name)),expression:'neutral',rig:window.MotionForgeRigging.createRig(),attachments:{}});}
+  function makeAsset(){const parts=defaults();let asset=autoBind({id:makeId(),type:'character',name:'New Character',width:300,height:360,parts,faceBase:parts.filter(p=>/eye|mouth/i.test(p.name)),expression:'neutral',rig:window.MotionForgeRigging.createRig(),attachments:{}});return window.MotionForgeDeformation.segmentCharacter(asset);}
   function applyExpression(value){if(!asset)return;const base=asset.faceBase||[];base.forEach(original=>{const p=parts().find(x=>x.id===original.id);if(p)Object.assign(p,clone(original));});const mouth=parts().find(p=>/mouth/i.test(p.name)),eyes=parts().filter(p=>/eye/i.test(p.name));if(value==='happy'){if(mouth)Object.assign(mouth,{type:'ellipse',x:138,y:76,w:26,h:13,fill:'#a84d5a',stroke:'#a84d5a',width:1});eyes.forEach(p=>{p.y+=3;p.h=Math.max(4,p.h*.55);});}else if(value==='surprised'){if(mouth)Object.assign(mouth,{type:'ellipse',x:143,y:75,w:16,h:22,fill:'#7c3547',stroke:'#342d38',width:1});eyes.forEach(p=>{p.y-=2;p.h*=1.3;});}asset.expression=value;field('expression').value=value;render();}
   function addPart(type){
    if(!asset)asset=makeAsset();
@@ -139,7 +163,10 @@
   }
   function insert(){
    if(!asset||!parts().length)return;
-   save();options.onInsert?.(clone(asset));close();
+   save();
+   const evaluated=window.MotionForgeDeformation.evaluate(asset,currentFrame);
+   options.onInsert?.({...clone(asset),parts:clone(evaluated.parts),insertedFrame:currentFrame});
+   close();
   }
   function close(){root.classList.remove('open');root.setAttribute('aria-hidden','true');}
   function open(){root.classList.add('open');root.setAttribute('aria-hidden','false');if(!asset)asset=assets[0]?clone(assets[0]):makeAsset();selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;refreshLibrary();render();}
@@ -153,7 +180,8 @@
    if(action==='save')save();if(action==='insert')insert();
    if(action==='back'&&current()){const p=current(),min=Math.min(...parts().map(x=>x.order));p.order=min-1;render();}
    if(action==='front'&&current()){const p=current(),max=Math.max(...parts().map(x=>x.order));p.order=max+1;render();}
-   if(action==='create-rig'&&asset){asset=autoBind({...asset,rig:window.MotionForgeRigging.createRig()});selectedBone=asset.rig.bones[0]?.id||null;render();}
+   if(action==='create-rig'&&asset){asset=autoBind({...asset,rig:window.MotionForgeRigging.createRig(),attachments:{},deformation:null});asset=window.MotionForgeDeformation.segmentCharacter(asset);selectedBone=asset.rig.bones[0]?.id||null;persistAssets();render();}
+   if(action==='segment-limbs'&&asset){try{asset=window.MotionForgeDeformation.segmentCharacter(asset);selected=asset.deformation.segments[0]?.partId||selected;persistAssets();render();$('[data-role="deformation-status"]').textContent='Articulated limb setup rebuilt: '+asset.deformation.segments.length+' segments and '+asset.deformation.joints.length+' joints.';}catch(err){$('[data-role="deformation-status"]').textContent=err.message;}}
    if(action==='add-bone'&&asset){if(!asset.rig)asset.rig=window.MotionForgeRigging.createRig();const result=window.MotionForgeRigging.addBone(asset.rig,{name:'New bone',parentId:selectedBone});asset.rig=result.rig;selectedBone=result.bone.id;render();}
    if(action==='bind-part'&&asset?.rig&&current()&&selectedBone){const result=window.MotionForgeRigging.bindPart(asset.rig,current(),selectedBone);asset.rig=result.rig;asset.attachments[current().id]=result.attachment;render();}
    if(action==='unbind-part'&&asset?.rig&&current()){asset.rig=window.MotionForgeRigging.unbindPart(asset.rig,current().id);delete asset.attachments[current().id];render();}
@@ -185,5 +213,5 @@
   refreshLibrary();render();
   return {open,close,getAssets:()=>clone(assets),setFrame,setAssets:list=>{assets=(Array.isArray(list)?list:[]).map(cleanAsset).filter(Boolean);if(asset){const updated=assets.find(a=>a.id===asset.id);if(updated)asset=clone(updated);else asset=null;}refreshLibrary();render();}};
  }
- window.MotionForgeCharacterEditor={init,createTemplate:()=>{const parts=defaults();return{id:makeId(),type:'character',name:'New Character',width:300,height:360,parts,faceBase:parts.filter(p=>/eye|mouth/i.test(p.name)),expression:'neutral'};},sanitizeAsset:cleanAsset};
+ window.MotionForgeCharacterEditor={init,createTemplate:()=>makeAsset(),sanitizeAsset:cleanAsset};
 })();
