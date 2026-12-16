@@ -40,12 +40,12 @@
   Object.values(bindings).filter(Boolean).forEach(id=>{const p=parts.find(x=>x.id===id);if(p)baseParts[id]=geometry(p);});
   return {version:1,bindings,base:cleanValues(DEFAULTS),baseParts,keyframes:[]};
  }
- function normalizeFaceRig(raw,parts=[]){
-  const fresh=createFaceRig(parts),src=raw&&typeof raw==='object'?raw:fresh,validIds=new Set(parts.map(p=>p.id));
+ function normalizeFaceRig(raw,parts){
+  const hasParts=Array.isArray(parts);parts=hasParts?parts:[];const fresh=createFaceRig(parts),src=raw&&typeof raw==='object'?raw:fresh,validIds=hasParts?new Set(parts.map(p=>p.id)):null;
   const bindings={...fresh.bindings};
-  Object.keys(bindings).forEach(role=>{const id=src.bindings?.[role];if(typeof id==='string'&&validIds.has(id))bindings[role]=id;});
+  Object.keys(bindings).forEach(role=>{const id=src.bindings?.[role];if(typeof id==='string'&&(!validIds||validIds.has(id)))bindings[role]=id;});
   const baseParts={...fresh.baseParts};
-  Object.entries(src.baseParts||{}).forEach(([id,g])=>{if(validIds.has(id)&&g&&typeof g==='object')baseParts[id]={x:clamp(g.x,-5000,5000),y:clamp(g.y,-5000,5000),w:clamp(g.w,1,4000,1),h:clamp(g.h,1,4000,1),rotation:clamp(g.rotation,-3600,3600),type:g.type==='rect'?'rect':'ellipse',fill:typeof g.fill==='string'?g.fill:'#333333',stroke:typeof g.stroke==='string'?g.stroke:'#333333',width:clamp(g.width,0,64)};});
+  Object.entries(src.baseParts||{}).forEach(([id,g])=>{if((!validIds||validIds.has(id))&&g&&typeof g==='object')baseParts[id]={x:clamp(g.x,-5000,5000),y:clamp(g.y,-5000,5000),w:clamp(g.w,1,4000,1),h:clamp(g.h,1,4000,1),rotation:clamp(g.rotation,-3600,3600),type:g.type==='rect'?'rect':'ellipse',fill:typeof g.fill==='string'?g.fill:'#333333',stroke:typeof g.stroke==='string'?g.stroke:'#333333',width:clamp(g.width,0,64)};});
   const keys=Array.isArray(src.keyframes)?src.keyframes.slice(0,2000).filter(k=>k&&Number.isFinite(Number(k.frame))&&Number(k.frame)>=1).map(k=>({frame:Math.floor(Number(k.frame)),values:cleanValues(k.values),easing:['linear','hold','ease-in','ease-out','ease-in-out'].includes(k.easing)?k.easing:'linear'})).sort((a,b)=>a.frame-b.frame):[];
   return {version:1,bindings,base:cleanValues(src.base),baseParts,keyframes:keys};
  }
