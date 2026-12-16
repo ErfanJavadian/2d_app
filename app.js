@@ -1,11 +1,11 @@
 (() => {
   const $=id=>document.getElementById(id), Engine=window.MotionForgeAnimation, ProjectModel=window.MotionForgeProjectModel;
   const canvas=$('artboard'),ctx=canvas.getContext('2d');
-  const state={tool:'select',fill:'#8b7cff',stroke:'#e9e7f2',width:4,opacity:1,zoom:1,frame:1,total:48,fps:24,objects:[],characterAssets:[],selected:null,drawing:null,drag:null,history:[],future:[],playing:false,lastTick:0,raf:0,onionSkin:false,loop:true,playbackSpeed:1};
+  const state={tool:'select',fill:'#8b7cff',stroke:'#e9e7f2',width:4,opacity:1,zoom:1,frame:1,total:48,fps:24,objects:[],audioTracks:[],characterAssets:[],selected:null,selectedAudioId:null,drawing:null,drag:null,history:[],future:[],playing:false,lastTick:0,raf:0,onionSkin:false,loop:true,playbackSpeed:1};
   let CharacterStudio=null;
   const toast=message=>{const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2100);};
   const clone=v=>JSON.parse(JSON.stringify(v));
-  function historyState(){return JSON.stringify({objects:state.objects,total:state.total,fps:state.fps});}
+  function historyState(){return JSON.stringify({objects:state.objects,audioTracks:state.audioTracks,total:state.total,fps:state.fps});}
   function updateHistoryControls(){
     const canUndo=state.history.length>0,canRedo=state.future.length>0;
     ['undoBtn','mobileUndoBtn'].forEach(id=>{const el=$(id);if(el){el.disabled=!canUndo;el.setAttribute('aria-disabled',String(!canUndo));}});
@@ -21,7 +21,8 @@
     const data=JSON.parse(entry);
     if(Array.isArray(data)){state.objects=data;}else{
       state.objects=Array.isArray(data.objects)?data.objects:[];
-      state.total=Math.max(1,Math.min(240,Number(data.total)||48));
+      state.audioTracks=Array.isArray(data.audioTracks)?data.audioTracks.map(MotionForgeAudio.normalizeTrack):[];state.selectedAudioId=null;
+      state.total=Math.max(1,Math.min(7200,Number(data.total)||48));
       state.fps=Math.max(1,Math.min(60,Number(data.fps)||24));
     }
     state.frame=Math.max(1,Math.min(state.total,state.frame));
@@ -311,9 +312,9 @@
   }
   function updateTimeline(){
     const ruler=$('ruler'),lane=$('objectLane'),labels=$('trackLabels');
-    ruler.innerHTML='';lane.innerHTML='';labels.innerHTML='<div class="track-label-head">OBJECT TRACKS</div>';
-    const width=state.total*28;ruler.style.width=lane.style.width=width+'px';
-    for(let i=1;i<=state.total;i++){const tick=document.createElement('div');tick.className='ruler-tick';if(i===1||i%5===0){const label=document.createElement('span');label.textContent=String(i).padStart(2,'0');tick.append(label);}ruler.append(tick);}
+    ruler.innerHTML='';lane.innerHTML='';labels.innerHTML='<div class="track-label-head">OBJECT / AUDIO</div>';
+    const width=state.total*28,step=state.total>480?5:1;ruler.style.width=lane.style.width=width+'px';
+    for(let i=1;i<=state.total;i+=step){const tick=document.createElement('div');tick.className='ruler-tick';tick.style.width=(28*step)+'px';const label=document.createElement('span');label.textContent=String(i).padStart(2,'0');tick.append(label);ruler.append(tick);}
     const makePlayhead=()=>{const p=document.createElement('div');p.className='playhead';p.style.left=((state.frame-1)*28)+'px';return p;};
     ruler.append(makePlayhead());
     state.objects.forEach((o,index)=>{
@@ -344,17 +345,34 @@
       });
       row.append(makePlayhead());lane.append(row);
     });
+    state.audioTracks.forEach(track=>{
+      const timing=MotionForgeAudio.clipTiming(track,state.fps),left=(track.startFrame-1)*28,clipWidth=Math.max(3,(track.trimEnd-track.trimStart)*state.fps*28);
+      const label=document.createElement('div');label.className='track-label audio-track-label';label.dataset.role=track.role;
+      const dot=document.createElement('span');dot.className='audio-role-dot';
+      const name=document.createElement('button');name.className='track-object-name';name.textContent=track.name;name.title=track.sourceName||track.name;name.addEventListener('click',()=>{state.selectedAudioId=track.id;updateAudioInspector();updateTimeline();});
+      const actions=document.createElement('span');actions.className='audio-track-actions';
+      [['M', 'muted'],['S','solo']].forEach(([txt,key])=>{const b=document.createElement('button');b.textContent=txt;b.classList.toggle('active',!!track[key]);b.title=key==='muted'?'Mute track':'Solo track';b.addEventListener('click',e=>{e.stopPropagation();snapshot();track[key]=!track[key];updateTimeline();updateAudioInspector();});actions.append(b);});
+      label.append(dot,name,actions);labels.append(label);
+      const row=document.createElement('div');row.className='track-lane audio-lane';row.style.width=width+'px';
+      const clip=document.createElement('button');clip.type='button';clip.className='audio-clip'+(state.selectedAudioId===track.id?' selected':'');clip.dataset.role=track.role;clip.style.left=left+'px';clip.style.width=Math.min(clipWidth,Math.max(3,width-left))+'px';clip.title=track.name+' · '+track.role+' · '+track.duration.toFixed(2)+'s';clip.addEventListener('click',()=>{state.selectedAudioId=track.id;updateAudioInspector();updateTimeline();});
+      (track.peaks.length?track.peaks:Array(48).fill(.12)).forEach(peak=>{const bar=document.createElement('span');bar.className='audio-wave-bar';bar.style.height=Math.max(2,Math.round(peak*21))+'px';clip.append(bar);});
+      row.append(clip,makePlayhead());lane.append(row);
+    });
     const easingControl=$('keyframeEasing'),selected=state.objects.find(o=>o.id===state.selected),activeKey=selected?Engine.getKeyframeAt(selected,state.frame):null;
     if(easingControl){easingControl.disabled=!activeKey;easingControl.value=activeKey?.easing||'linear';}
-    $('currentFrameLabel').textContent=String(state.frame).padStart(2,'0');$('totalFramesLabel').textContent=String(state.total).padStart(2,'0');
+    $('currentFrameLabel').textContent=String(state.frame).padStart(2,'0');$('totalFramesLabel').textContent=String(state.total).padStart(2,'0');$('objectCount').textContent=state.objects.length+' OBJECT'+(state.objects.length===1?'':'S')+' · '+state.audioTracks.length+' AUDIO';updateAudioInspector();
     const seconds=(state.frame-1)/state.fps,minutes=Math.floor(seconds/60),secs=Math.floor(seconds%60),frames=(state.frame-1)%state.fps;
     $('timecode').textContent=String(minutes).padStart(2,'0')+':'+String(secs).padStart(2,'0')+':'+String(frames).padStart(2,'0');
   }
-  function setFrame(n){state.frame=Math.max(1,Math.min(state.total,n));render();updateTimeline();updateInspector();}
-  function stop(){state.playing=false;cancelAnimationFrame(state.raf);$('playBtn').textContent='▶';}
-  function play(timestamp){if(state.playing){stop();return;}if(state.frame>=state.total&&!state.loop)setFrame(1);state.playing=true;state.lastTick=0;$('playBtn').textContent='Ⅱ';const step=1000/(state.fps*state.playbackSpeed);
-    const tick=now=>{if(!state.playing)return;if(!state.lastTick)state.lastTick=now;const elapsed=now-state.lastTick;if(elapsed>=step){const advance=Math.floor(elapsed/step);state.lastTick+=advance*step;const next=state.frame+advance;if(next>state.total&&!state.loop){state.frame=state.total;render();updateTimeline();updateInspector();stop();return;}state.frame=state.loop?((next-1)%state.total)+1:Math.min(state.total,next);render();updateTimeline();updateInspector();}state.raf=requestAnimationFrame(tick);};state.raf=requestAnimationFrame(tick);
+  function setFrame(n){state.frame=Math.max(1,Math.min(state.total,n));render();updateTimeline();updateInspector();if(state.playing)syncAudio();}
+  function syncAudio(){if(state.audioTracks.length)MotionForgeAudio.play(state.audioTracks,{frame:state.frame,fps:state.fps,speed:state.playbackSpeed}).catch(err=>toast('Audio playback: '+err.message));}
+  function stop(){state.playing=false;cancelAnimationFrame(state.raf);MotionForgeAudio.stop();$('playBtn').textContent='▶';}
+  async function play(){if(state.playing){stop();return;}if(state.frame>=state.total&&!state.loop)setFrame(1);state.playing=true;$('playBtn').textContent='Ⅱ';if(state.audioTracks.length){try{await MotionForgeAudio.play(state.audioTracks,{frame:state.frame,fps:state.fps,speed:state.playbackSpeed});}catch(err){toast('Audio playback: '+err.message);}}if(!state.playing)return;state.lastTick=0;const step=1000/(state.fps*state.playbackSpeed);
+    const tick=now=>{if(!state.playing)return;if(!state.lastTick)state.lastTick=now;const elapsed=now-state.lastTick;if(elapsed>=step){const advance=Math.floor(elapsed/step);state.lastTick+=advance*step;const next=state.frame+advance;if(next>state.total&&!state.loop){state.frame=state.total;render();updateTimeline();updateInspector();stop();return;}state.frame=state.loop?((next-1)%state.total)+1:Math.min(state.total,next);if(next>state.total&&state.loop)syncAudio();render();updateTimeline();updateInspector();}state.raf=requestAnimationFrame(tick);};state.raf=requestAnimationFrame(tick);
   }
+  function updateAudioInspector(){const track=state.audioTracks.find(t=>t.id===state.selectedAudioId),ids=['audioRole','audioStartFrame','audioGain','audioTrimStart','audioTrimEnd','audioPan','audioMuted','audioSolo','removeAudioBtn'];$('audioSelectionLabel').textContent=track?track.role.toUpperCase():'NONE SELECTED';ids.forEach(id=>{const el=$(id);if(el)el.disabled=!track;});if(!track)return;$('audioRole').value=track.role;$('audioStartFrame').value=track.startFrame;$('audioGain').value=track.gain;$('audioTrimStart').value=track.trimStart;$('audioTrimEnd').value=track.trimEnd;$('audioPan').value=track.pan;$('audioMuted').checked=track.muted;$('audioSolo').checked=track.solo;$('audioClipHelp').textContent=track.sourceName+' · '+track.duration.toFixed(2)+' seconds';}
+  function updateAudioTrack(patch){const index=state.audioTracks.findIndex(t=>t.id===state.selectedAudioId);if(index<0)return;snapshot();state.audioTracks[index]=MotionForgeAudio.normalizeTrack({...state.audioTracks[index],...patch});updateTimeline();updateAudioInspector();if(state.playing)syncAudio();}
+  function removeAudioTrack(id){const index=state.audioTracks.findIndex(t=>t.id===id);if(index<0)return;snapshot();state.audioTracks.splice(index,1);if(state.selectedAudioId===id)state.selectedAudioId=null;updateTimeline();if(state.playing)syncAudio();toast('Audio clip removed');}
   document.querySelectorAll('.tool-btn[data-tool],.mobile-tool[data-tool]').forEach(b=>b.addEventListener('click',()=>{selectTool(b.dataset.tool);document.querySelectorAll('.mobile-tool[data-tool]').forEach(x=>x.classList.toggle('active',x.dataset.tool===b.dataset.tool));}));
   $('mobileUndoBtn').addEventListener('click',undo);$('mobileRedoBtn').addEventListener('click',redo);
   $('mobileTimelineBtn').addEventListener('click',()=>{document.body.classList.toggle('timeline-collapsed');$('mobileTimelineBtn').classList.toggle('dock-active',!document.body.classList.contains('timeline-collapsed'));});
