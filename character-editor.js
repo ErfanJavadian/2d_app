@@ -32,6 +32,12 @@
    width:Math.max(1,Math.min(2000,Number(a.width)||300)),height:Math.max(1,Math.min(2000,Number(a.height)||360)),
    parts:a.parts.slice(0,200).map(cleanPart),faceBase:Array.isArray(a.faceBase)?a.faceBase.slice(0,40).map(cleanPart):a.parts.filter(p=>/eye|mouth/i.test(p.name||'')).map(cleanPart),expression:['neutral','happy','sad','angry','surprised','blink'].includes(a.expression)?a.expression:'neutral',faceRig:window.MotionForgeFacial.normalizeFaceRig(a.faceRig,a.parts.slice(0,200).map(cleanPart)),rig:a.rig?window.MotionForgeRigging.normalizeRig(a.rig):null,attachments:a.attachments&&typeof a.attachments==='object'?clone(a.attachments):{},deformation:a.deformation?window.MotionForgeDeformation.normalizeMetadata(a.deformation,a.parts,a.rig?window.MotionForgeRigging.normalizeRig(a.rig):null):null};
  }
+ function createTemplateAsset(){
+  const parts=defaults(),asset={id:makeId(),type:'character',name:'New Character',width:300,height:360,parts,faceBase:parts.filter(p=>/eye|mouth/i.test(p.name)),expression:'neutral',faceRig:window.MotionForgeFacial.createFaceRig(parts),rig:window.MotionForgeRigging.createRig(),attachments:{}};
+  const find=name=>asset.rig.bones.find(b=>b.name===name)?.id;
+  parts.forEach(p=>{const n=p.name.toLowerCase();let target=null;if(/head|hair|eye|pupil|brow|mouth/.test(n))target=find('Head');else if(/body|torso/.test(n))target=find('Spine');if(target){const result=window.MotionForgeRigging.bindPart(asset.rig,p,target);asset.rig=result.rig;asset.attachments[p.id]=result.attachment;}});
+  return window.MotionForgeDeformation.segmentCharacter(asset);
+ }
  function init(options){
   const root=document.getElementById('characterStudio');if(!root)return null;
   let assets=(options.getAssets?.()||[]).map(cleanAsset).filter(Boolean),asset=null,selected=null,selectedBone=null,ikTarget={x:220,y:150},currentFrame=1,faceDraft=null;
@@ -150,7 +156,7 @@
    asset.rig=rig;persistAssets();render();$('[data-role="pose-status"]').textContent=(all?'Full skeleton':'Selected bone')+' keyframe recorded at frame '+currentFrame+'.';
   }
   function render(){renderParts();renderInspector();renderRig();field('expression').value=asset?.expression||'neutral';renderPoseTrack();renderFaceControls();renderFaceTrack();draw();}
-  function makeAsset(){const parts=defaults();let asset=autoBind({id:makeId(),type:'character',name:'New Character',width:300,height:360,parts,faceBase:parts.filter(p=>/eye|mouth/i.test(p.name)),expression:'neutral',faceRig:window.MotionForgeFacial.createFaceRig(parts),rig:window.MotionForgeRigging.createRig(),attachments:{}});return window.MotionForgeDeformation.segmentCharacter(asset);}
+  function makeAsset(){return createTemplateAsset();}
   function readFaceDraft(){return {blink:Number(field('face-blink').value),browRaise:Number(field('face-brow-raise').value),browTilt:Number(field('face-brow-tilt').value),pupilX:Number(field('face-pupil-x').value),pupilY:Number(field('face-pupil-y').value),mouthOpen:Number(field('face-mouth-open').value),mouthWidth:Number(field('face-mouth-width').value),smile:Number(field('face-smile').value),viseme:field('face-viseme').value};}
   function syncFaceDraft(){const v=faceDraft||window.MotionForgeFacial.evaluate(asset?.faceRig,currentFrame);if(!v)return;const map={'face-blink':'blink','face-brow-raise':'browRaise','face-brow-tilt':'browTilt','face-pupil-x':'pupilX','face-pupil-y':'pupilY','face-mouth-open':'mouthOpen','face-mouth-width':'mouthWidth','face-smile':'smile'};Object.entries(map).forEach(([f,k])=>{field(f).value=v[k];});field('face-viseme').value=v.viseme;field('face-frame').value=currentFrame;field('face-key-count').value=String(asset?.faceRig?.keyframes?.length||0);}
   function renderFaceControls(){if(!asset)return;faceDraft=faceDraft||window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame);syncFaceDraft();}
@@ -229,5 +235,5 @@
   function applyFaceCommand(command={}){if(!asset)throw Error('No active character asset');if(Number.isFinite(Number(command.frame))){currentFrame=Math.max(1,Math.floor(Number(command.frame)));options.setCurrentFrame?.(currentFrame);}const action=command.action||'keyframe';if(action==='expression'){applyExpression(command.name||'neutral');}else if(action==='viseme'){field('face-viseme').value=String(command.name||'REST').toUpperCase();applyViseme();}else if(action==='set'){faceDraft={...window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame),...(command.values||{})};if(command.keyframe!==false)recordFaceKeyframe();else{syncFaceDraft();draw();}}else if(action==='keyframe'){recordFaceKeyframe();}else if(action==='get'){return {assetId:asset.id,frame:currentFrame,pose:window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame),keyframes:clone(asset.faceRig.keyframes)};}else throw Error('Unsupported facial command: '+action);return {assetId:asset.id,frame:currentFrame,faceRig:clone(asset.faceRig)};}
   return {open,close,getAssets:()=>clone(assets),getActiveAsset:()=>asset?clone(asset):null,selectAsset,applyFaceCommand,setFrame,setAssets:list=>{assets=(Array.isArray(list)?list:[]).map(cleanAsset).filter(Boolean);if(asset){const updated=assets.find(a=>a.id===asset.id);if(updated){asset=clone(updated);faceDraft=window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame);}else{asset=null;faceDraft=null;}}refreshLibrary();render();}};
  }
- window.MotionForgeCharacterEditor={init,createTemplate:()=>makeAsset(),sanitizeAsset:cleanAsset};
+ window.MotionForgeCharacterEditor={init,createTemplate:createTemplateAsset,sanitizeAsset:cleanAsset};
 })();
