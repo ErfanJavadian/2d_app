@@ -83,9 +83,26 @@
  function evaluate(asset,frame=1){
   if(!asset||!Array.isArray(asset.parts))throw Error('Character asset is invalid');
   const rig=asset.rig?Rig.evaluateRig(asset.rig,frame):null,attachments=asset.attachments||{};
-  const parts=asset.parts.map(part=>rig&&attachments[part.id]?Rig.transformPart(part,rig,attachments):clone(part));
-  return {frame:Math.max(1,Math.floor(n(frame,1))),rig,parts,
-   segmentCount:asset.deformation?.segments?.length||0,jointCount:asset.deformation?.joints?.length||0};
+  const meta=rig?normalizeMetadata(asset.deformation,asset.parts,rig):null;
+  const segmentMap=new Map((meta?.segments||[]).map(x=>[x.partId,x])),jointMap=new Map((meta?.joints||[]).map(x=>[x.partId,x]));
+  const globals=rig?Rig.globals(rig):new Map();
+  const parts=asset.parts.map(part=>{
+   const segment=segmentMap.get(part.id),joint=jointMap.get(part.id);
+   if(segment&&rig){
+    const bone=rig.bones.find(b=>b.id===segment.boneId),g=globals.get(segment.boneId);
+    if(bone&&g){
+     const length=Math.max(1,bone.length+segment.overlap*2),thickness=segment.thickness;
+     const cx=(g.x+g.endX)/2,cy=(g.y+g.endY)/2;
+     return {...clone(part),x:cx-thickness/2,y:cy-length/2,w:thickness,h:length,rotation:g.angle*180/Math.PI-90,cornerRadius:thickness/2};
+    }
+   }
+   if(joint&&rig){
+    const g=globals.get(joint.boneId);
+    if(g){const d=joint.radius*2;return {...clone(part),x:g.endX-joint.radius,y:g.endY-joint.radius,w:d,h:d};}
+   }
+   return rig&&attachments[part.id]?Rig.transformPart(part,rig,attachments):clone(part);
+  });
+  return {frame:Math.max(1,Math.floor(n(frame,1))),rig,parts,segmentCount:meta?.segments.length||0,jointCount:meta?.joints.length||0};
  }
  function validate(asset){
   try{
