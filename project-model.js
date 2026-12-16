@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const FORMAT='MotionForge2D',VERSION=3,TYPES=new Set(['pencil','line','rect','ellipse','text']);
- const MAX_OBJECTS=5000,MAX_POINTS=100000,MAX_KEYS=10000,MAX_FRAMES=240;
+ const MAX_OBJECTS=5000,MAX_POINTS=100000,MAX_KEYS=10000,MAX_FRAMES=7200,MAX_AUDIO_TRACKS=64;
  const clone=v=>JSON.parse(JSON.stringify(v));
  const num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
  const clamp=(v,a,b,d)=>Math.max(a,Math.min(b,num(v,d)));
@@ -27,10 +27,10 @@
    width:Math.floor(clamp(s.width,1,8192,1920)),height:Math.floor(clamp(s.height,1,8192,1080)),
    fps:Math.floor(clamp(s.fps,1,60,24)),durationFrames:Math.floor(clamp(s.durationFrames,1,MAX_FRAMES,48)),
    camera:{x:num(s.camera?.x),y:num(s.camera?.y),zoom:clamp(s.camera?.zoom,.01,100,1),rotation:num(s.camera?.rotation)},
-   objects:objects.map(normalizeObject),audioTracks:Array.isArray(s.audioTracks)?clone(s.audioTracks):[]};
+   objects:objects.map(normalizeObject),audioTracks:Array.isArray(s.audioTracks)?s.audioTracks.slice(0,MAX_AUDIO_TRACKS).map(t=>window.MotionForgeAudio?window.MotionForgeAudio.normalizeTrack(t):clone(t)):[]};
  }
  function createProject(data={}){
-  const scene=normalizeScene({name:'Scene 1',width:data.width||1920,height:data.height||1080,fps:data.fps||24,durationFrames:data.totalFrames||48,objects:data.objects||[],camera:{zoom:1}});
+  const scene=normalizeScene({name:'Scene 1',width:data.width||1920,height:data.height||1080,fps:data.fps||24,durationFrames:data.totalFrames||48,objects:data.objects||[],audioTracks:data.audioTracks||[],camera:{zoom:1}});
   return {format:FORMAT,version:VERSION,id:id('project'),name:'Untitled Animation',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),activeSceneId:scene.id,settings:{colorSpace:'srgb',background:'#ffffff'},assets:[],scenes:[scene]};
  }
  function deserialize(input){
@@ -46,5 +46,5 @@
  }
  function getActiveScene(p){return p.scenes.find(s=>s.id===p.activeSceneId)||p.scenes[0];}
  function serialize(p){const clean=deserialize(p);clean.updatedAt=new Date().toISOString();return JSON.stringify(clean,null,2);}
- window.MotionForgeProjectModel={FORMAT,VERSION,MAX_OBJECTS,MAX_FRAMES,createProject,deserialize,serialize,getActiveScene,normalizeScene,normalizeObject};
+ window.MotionForgeProjectModel={FORMAT,VERSION,MAX_OBJECTS,MAX_FRAMES,MAX_AUDIO_TRACKS,createProject,deserialize,serialize,getActiveScene,normalizeScene,normalizeObject};
 })();
