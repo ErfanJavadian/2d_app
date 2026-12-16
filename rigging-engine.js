@@ -11,6 +11,27 @@
  function bindPart(input,part,boneId){const rig=normalizeRig(input);if(!rig.bones.some(b=>b.id===boneId))throw Error('Bone not found');const g=globals(rig).get(boneId),center={x:part.x+part.w/2,y:part.y+part.h/2},offset=rot(center.x-g.x,center.y-g.y,-g.angle);rig.bindings[part.id]=boneId;return{rig,attachment:{x:offset.x,y:offset.y,rotation:(part.rotation||0)-g.angle*180/Math.PI}};}
  function unbindPart(input,partId){const rig=normalizeRig(input);delete rig.bindings[partId];return rig;}
  function transformPart(part,rig,attachments={}){const boneId=rig?.bindings?.[part.id];if(!boneId)return{...part};const g=globals(rig).get(boneId),a=attachments[part.id];if(!g||!a)return{...part};const o=rot(a.x,a.y,g.angle),cx=g.x+o.x,cy=g.y+o.y;return{...part,x:cx-part.w/2,y:cy-part.h/2,rotation:g.angle*180/Math.PI+a.rotation};}
+
+ function solveTwoBoneIK(input,rootBoneId,endBoneId,targetX,targetY,bendDirection=1){
+  const rig=normalizeRig(input),root=rig.bones.find(b=>b.id===rootBoneId),end=rig.bones.find(b=>b.id===endBoneId);
+  if(!root||!end)throw Error('IK bone not found');
+  if(end.parentId!==root.id)throw Error('IK requires a direct two-bone parent-child chain');
+  if(root.length<=0||end.length<=0)throw Error('IK bones must have positive lengths');
+  const tx=Number(targetX),ty=Number(targetY);if(!Number.isFinite(tx)||!Number.isFinite(ty))throw Error('IK target must be finite');
+  const before=globals(rig),origin=before.get(root.id),parentAngle=root.parentId?before.get(root.parentId).angle:0;
+  const dx=tx-origin.x,dy=ty-origin.y,requested=Math.hypot(dx,dy),l1=root.length,l2=end.length;
+  const minReach=Math.abs(l1-l2)+1e-7,maxReach=l1+l2-1e-7;
+  const distance=Math.max(minReach,Math.min(maxReach,requested));
+  const direction=requested>1e-9?Math.atan2(dy,dx):parentAngle+root.angle*Math.PI/180;
+  const solvedX=origin.x+Math.cos(direction)*distance,solvedY=origin.y+Math.sin(direction)*distance;
+  const cosine=Math.max(-1,Math.min(1,(distance*distance-l1*l1-l2*l2)/(2*l1*l2)));
+  const elbow=(bendDirection<0?-1:1)*Math.acos(cosine);
+  const shoulder=direction-Math.atan2(l2*Math.sin(elbow),l1+l2*Math.cos(elbow));
+  root.angle=(shoulder-parentAngle)*180/Math.PI;
+  end.angle=elbow*180/Math.PI;
+  const solved=normalizeRig(rig);
+  return{rig:solved,reachable:requested>=minReach&&requested<=maxReach,requestedTarget:{x:tx,y:ty},solvedTarget:{x:solvedX,y:solvedY},distance,elbowAngle:end.angle,rootAngle:root.angle};
+ }
  function validate(input){try{normalizeRig(input);return true;}catch(_e){return false;}}
- window.MotionForgeRigging={normalizeRig,createRig,globals,addBone,setParent,bindPart,unbindPart,transformPart,validate};
+ window.MotionForgeRigging={normalizeRig,createRig,globals,addBone,setParent,bindPart,unbindPart,transformPart,solveTwoBoneIK,validate};
 })();
