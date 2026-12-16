@@ -142,3 +142,13 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 - New character templates are created with articulated limbs by default. Existing character assets can be converted with **Build articulated limbs** in Character Studio; the operation replaces only legacy whole-limb parts and preserves the other artwork.
 - Character preview and insertion evaluate the current rig pose, and inserted vector segments preserve their rounded-corner appearance.
 - This is rigid segmented 2D articulation. Weighted mesh skinning, vertex deformation, smooth skin weights, and full rig-preserving character groups on the main canvas are not included yet.
+
+
+## Facial Animation & Lip Sync Engine 1.0
+
+- Adds a standalone, deterministic facial animation module with serializable face rigs, bound face-part geometry, expression presets (neutral, happy, sad, angry, surprised, blink), and per-frame facial keyframes.
+- The starter character now includes independently editable eye whites, pupils, eyebrows, and mouth parts. Facial controls animate blink amount, brow raise/tilt, pupil direction, mouth opening/width, and smile without destructively changing the saved rest geometry.
+- Adds manual speech visemes (REST, A, E, O, M, F) that can be applied and keyframed on the current project frame. Numeric facial channels interpolate deterministically between keyframes; the discrete viseme label changes at its destination key.
+- Facial rig bindings, base geometry, expression state, and keyframes are stored inside the character asset and therefore travel through the existing project save/load asset registry. Older character assets are normalized and remain loadable; missing facial parts simply leave those controls unbound.
+- Exposes a constrained `window.MotionForgeAPI` command surface for project/character reads, timeline frame changes, and facial expression/viseme/keyframe commands. This is an application-side integration contract for a future ChatGPT tool connection, not a claim that ChatGPT already has live browser control.
+- Lip sync in this milestone is manually timed with visemes and keyframes. Automatic speech recognition, audio phoneme extraction, waveform editing, and audio-to-viseme generation are not included yet.
