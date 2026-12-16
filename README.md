@@ -132,3 +132,13 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 - Character Studio evaluates the rig at the main project playhead; the main playback loop therefore previews bone animation together with object animation.
 - Rig keyframes are persisted inside character assets and survive project save/load. Existing rigs without bone tracks remain compatible.
 - This milestone provides per-bone tracks in Character Studio synchronized to the main playhead; a unified visible bone-track lane in the main timeline, mesh deformation, and advanced retargeting remain future work.
+
+
+## Character Animation & Segmented Deformation 1.0
+
+- Adds a dedicated deformation engine that builds upper/lower arm and leg vector segments from the character skeleton, with elbow and knee joint caps.
+- Each limb segment and joint is bound to its corresponding bone; parent-child transforms therefore articulate the visible character artwork at the elbow and knee during pose changes and skeletal playback.
+- Rounded vector segments overlap slightly at their joints to reduce visible gaps during rotation. Segment and joint metadata plus bind offsets are stored in the character asset.
+- New character templates are created with articulated limbs by default. Existing character assets can be converted with **Build articulated limbs** in Character Studio; the operation replaces only legacy whole-limb parts and preserves the other artwork.
+- Character preview and insertion evaluate the current rig pose, and inserted vector segments preserve their rounded-corner appearance.
+- This is rigid segmented 2D articulation. Weighted mesh skinning, vertex deformation, smooth skin weights, and full rig-preserving character groups on the main canvas are not included yet.
