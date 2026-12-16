@@ -386,6 +386,15 @@
   $('fpsInput').addEventListener('change',e=>{const next=Math.max(1,Math.min(60,+e.target.value||24));if(next!==state.fps){snapshot();state.fps=next;}e.target.value=state.fps;if(state.playing){stop();play();}updateTimeline();updateHistoryControls();});
   $('exportBtn').addEventListener('click',()=>{const a=document.createElement('a');a.download='motionforge-frame-'+state.frame+'.png';a.href=canvas.toDataURL('image/png');a.click();toast('PNG frame exported');});
   CharacterStudio=window.MotionForgeCharacterEditor.init({getAssets:()=>state.characterAssets,setAssets:list=>{state.characterAssets=list;},setCurrentFrame:frame=>setFrame(Math.max(1,Math.min(state.total,frame))),onInsert:character=>{const left=(canvas.width-character.width)/2,top=(canvas.height-character.height)/2,parts=character.parts.slice().sort((x,y)=>x.order-y.order);snapshot();parts.forEach(part=>{const id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'part-'+Date.now()+'-'+Math.random().toString(36).slice(2);state.objects.push(normalizeLayerObject({id,type:part.type,x:left+part.x,y:top+part.y,w:part.w,h:part.h,fill:part.fill,stroke:part.stroke,width:part.width,opacity:part.opacity,rotation:part.rotation,cornerRadius:part.cornerRadius||0,name:character.name+' / '+part.name,visible:part.visible,locked:false,keyframes:[]},state.objects.length));});state.selected=state.objects[state.objects.length-1]?.id||null;render();updateInspector();updateTimeline();toast('Character inserted as '+parts.length+' editable parts');}});
+  window.MotionForgeAPI=Object.freeze({
+    version:'1.0',
+    capabilities:['project.read','characters.list','timeline.setFrame','character.face.expression','character.face.viseme','character.face.keyframe'],
+    getProject:()=>clone(projectData()),
+    listCharacters:()=>clone(state.characterAssets.map(a=>({id:a.id,name:a.name,type:a.type}))),
+    getCharacter:id=>{const found=state.characterAssets.find(a=>a.id===id);return found?clone(found):null;},
+    setFrame:frame=>{setFrame(Math.max(1,Math.min(state.total,Math.floor(Number(frame)||1))));return{frame:state.frame};},
+    characterFace:(assetId,command)=>{if(assetId&&!CharacterStudio.selectAsset(assetId))throw Error('Character asset not found: '+assetId);return CharacterStudio.applyFaceCommand(command||{});}
+  });
   $('characterStudioBtn').addEventListener('click',()=>CharacterStudio.open());
   function projectData(){const project=ProjectModel.createProject({width:canvas.width,height:canvas.height,fps:state.fps,totalFrames:state.total,objects:state.objects});project.name='MotionForge Animation';project.currentFrame=state.frame;project.assets=state.characterAssets;return project;}
   $('saveProjectBtn').addEventListener('click',()=>{const blob=new Blob([ProjectModel.serialize(projectData())],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='motionforge-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('saveState').textContent='Saved locally';toast('Animation project saved');});
