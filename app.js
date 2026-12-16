@@ -18,7 +18,7 @@
     state.future=[];updateHistoryControls();
   }
   function restore(entry){
-    const data=JSON.parse(entry);
+    if(state.playing)stop();const data=JSON.parse(entry);
     if(Array.isArray(data)){state.objects=data;}else{
       state.objects=Array.isArray(data.objects)?data.objects:[];
       state.audioTracks=Array.isArray(data.audioTracks)?data.audioTracks.map(MotionForgeAudio.normalizeTrack):[];state.selectedAudioId=null;
@@ -355,6 +355,7 @@
       label.append(dot,name,actions);labels.append(label);
       const row=document.createElement('div');row.className='track-lane audio-lane';row.style.width=width+'px';
       const clip=document.createElement('button');clip.type='button';clip.className='audio-clip'+(state.selectedAudioId===track.id?' selected':'');clip.dataset.role=track.role;clip.style.left=left+'px';clip.style.width=Math.min(clipWidth,Math.max(3,width-left))+'px';clip.title=track.name+' · '+track.role+' · '+track.duration.toFixed(2)+'s';clip.addEventListener('click',()=>{state.selectedAudioId=track.id;updateAudioInspector();updateTimeline();});
+      clip.addEventListener('pointerdown',e=>{if(e.button!==0)return;state.selectedAudioId=track.id;const startX=e.clientX,startFrame=track.startFrame;let moved=false;const up=ev=>{document.removeEventListener('pointerup',up);if(Math.abs(ev.clientX-startX)<4){updateAudioInspector();return;}const target=Math.max(1,Math.min(36000,startFrame+Math.round((ev.clientX-startX)/28)));if(target!==startFrame){snapshot();const current=state.audioTracks.find(t=>t.id===track.id);if(current)current.startFrame=target;state.total=Math.max(state.total,Math.min(36000,target+Math.ceil(track.duration*state.fps)));updateTimeline();updateAudioInspector();if(state.playing)syncAudio();toast('Audio clip moved to frame '+target);}};document.addEventListener('pointerup',up);});
       (track.peaks.length?track.peaks:Array(48).fill(.12)).forEach(peak=>{const bar=document.createElement('span');bar.className='audio-wave-bar';bar.style.height=Math.max(2,Math.round(peak*21))+'px';clip.append(bar);});
       row.append(clip,makePlayhead());lane.append(row);
     });
@@ -400,9 +401,9 @@
   $('loopPlayback').addEventListener('change',e=>{state.loop=e.target.checked;});
   $('keyframeEasing').addEventListener('change',e=>{const raw=state.objects.find(o=>o.id===state.selected);if(!raw||!Engine.getKeyframeAt(raw,state.frame))return;snapshot();state.objects=state.objects.map(o=>o.id===raw.id?Engine.setKeyframeEasing(o,state.frame,e.target.value):o);updateTimeline();toast('Keyframe easing updated');});
   $('playBtn').addEventListener('click',()=>play());$('firstFrameBtn').addEventListener('click',()=>setFrame(1));$('lastFrameBtn').addEventListener('click',()=>setFrame(state.total));$('prevFrameBtn').addEventListener('click',()=>setFrame(state.frame-1));$('nextFrameBtn').addEventListener('click',()=>setFrame(state.frame+1));
-  $('addFrameBtn').addEventListener('click',()=>{if(state.total>=240)return;snapshot();state.total=Math.min(240,state.total+1);setFrame(state.total);updateHistoryControls();toast('Frame '+state.total+' added');});
+  $('addFrameBtn').addEventListener('click',()=>{if(state.total>=36000)return;snapshot();state.total=Math.min(36000,state.total+1);setFrame(state.total);updateHistoryControls();toast('Frame '+state.total+' added');});
   $('addAudioBtn').addEventListener('click',()=>$('audioFileInput').click());
-  $('audioFileInput').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;try{if(state.audioTracks.length+files.length>64)throw Error('A project can contain at most 64 audio clips');let added=0;for(const file of files){const track=await MotionForgeAudio.importFile(file,{role:$('audioImportRole').value,startFrame:state.frame});if(!added)snapshot();state.audioTracks.push(track);state.selectedAudioId=track.id;state.total=Math.max(state.total,Math.min(36000,track.startFrame+Math.ceil(track.duration*state.fps)));added++;}updateTimeline();updateAudioInspector();updateHistoryControls();toast(added+' audio clip'+(added===1?'':'s')+' imported');}catch(err){toast(err.message||'Audio import failed');}e.target.value='';});
+  $('audioFileInput').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;try{if(state.audioTracks.length+files.length>64)throw Error('A project can contain at most 64 audio clips');let added=0;for(const file of files){const track=await MotionForgeAudio.importFile(file,{role:$('audioImportRole').value,startFrame:state.frame});const embedded=state.audioTracks.reduce((n,t)=>n+(t.dataUrl?.length||0),0);if(embedded+track.dataUrl.length>42*1024*1024)throw Error('Embedded audio in a project is limited to 42 MB');if(!added)snapshot();state.audioTracks.push(track);state.selectedAudioId=track.id;state.total=Math.max(state.total,Math.min(36000,track.startFrame+Math.ceil(track.duration*state.fps)));added++;}updateTimeline();updateAudioInspector();updateHistoryControls();toast(added+' audio clip'+(added===1?'':'s')+' imported');}catch(err){toast(err.message||'Audio import failed');}e.target.value='';});
   ['audioRole','audioStartFrame','audioGain','audioTrimStart','audioTrimEnd','audioPan'].forEach(id=>$(id).addEventListener('change',e=>{const key={audioRole:'role',audioStartFrame:'startFrame',audioGain:'gain',audioTrimStart:'trimStart',audioTrimEnd:'trimEnd',audioPan:'pan'}[id],value=id==='audioRole'?e.target.value:Number(e.target.value);if(!Number.isFinite(value)&&typeof value==='number')return;updateAudioTrack({[key]:value});}));
   $('audioMuted').addEventListener('change',e=>updateAudioTrack({muted:e.target.checked}));
   $('audioSolo').addEventListener('change',e=>updateAudioTrack({solo:e.target.checked}));
