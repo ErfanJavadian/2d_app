@@ -198,3 +198,6 @@ button{ -webkit-tap-highlight-color:transparent; touch-action:manipulation }
 .ik-panel>button{border:1px solid #7d6840;border-radius:5px;background:#42351f;color:#ffe1a6;padding:8px;font-size:10px}
 .ik-panel button:disabled{opacity:.35}
 @media(max-width:760px){.ik-panel{grid-column:1/-1}.ik-panel input,.ik-panel select{min-height:34px}}
+
+/* Skeletal animation keyframe controls */
+.skeletal-animation-panel{margin-top:10px;padding:10px 0;border-top:1px solid #3a4052;display:flex;flex-direction:column;gap:7px}.skeletal-animation-panel label{display:flex;flex-direction:column;gap:4px;color:#9297aa;font-size:9px}.skeletal-animation-panel input{width:100%;min-width:0;background:#202431;border:1px solid #41475a;border-radius:5px;color:#e7e8f0;padding:7px;font-size:10px}.skeletal-animation-panel>button,.pose-key{border:1px solid #59608a;border-radius:5px;background:#292b43;color:#e4e0ff;padding:7px;font-size:10px}.pose-key-list{display:flex;flex-wrap:wrap;gap:4px;max-height:90px;overflow:auto}.pose-key{padding:4px 7px}.pose-key.active{background:#65559b;border-color:#a99cff;color:white}@media(max-width:760px){.skeletal-animation-panel input{min-height:34px}}
