@@ -179,12 +179,12 @@
    close();
   }
   function close(){root.classList.remove('open');root.setAttribute('aria-hidden','true');}
-  function open(){root.classList.add('open');root.setAttribute('aria-hidden','false');if(!asset)asset=assets[0]?clone(assets[0]):makeAsset();selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;refreshLibrary();render();}
+  function open(){root.classList.add('open');root.setAttribute('aria-hidden','false');if(!asset)asset=assets[0]?clone(assets[0]):makeAsset();faceDraft=window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame);selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;refreshLibrary();render();}
   root.addEventListener('click',e=>{
    const button=e.target.closest('[data-action]');if(!button)return;
    const action=button.dataset.action;
    if(action==='close')close();
-   if(action==='new'){asset=makeAsset();selected=asset.parts[0]?.id||null;selectedBone=asset.rig.bones[0]?.id||null;refreshLibrary();render();}
+   if(action==='new'){asset=makeAsset();faceDraft=window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame);selected=asset.parts[0]?.id||null;selectedBone=asset.rig.bones[0]?.id||null;refreshLibrary();render();}
    if(action==='add-ellipse')addPart('ellipse');if(action==='add-rect')addPart('rect');
    if(action==='remove'&&current()){const removedId=selected;asset.parts=parts().filter(p=>p.id!==removedId);asset.rig=asset.rig?window.MotionForgeRigging.unbindPart(asset.rig,removedId):null;delete asset.attachments[removedId];if(asset.deformation){asset.deformation.segments=asset.deformation.segments.filter(x=>x.partId!==removedId);asset.deformation.joints=asset.deformation.joints.filter(x=>x.partId!==removedId);}selected=asset.parts[0]?.id||null;persistAssets();render();}
    if(action==='save')save();if(action==='insert')insert();
@@ -200,7 +200,7 @@
    if(action==='face-key')recordFaceKeyframe();if(action==='face-apply-viseme')applyViseme();
    if(action==='pose-prev')options.setCurrentFrame?.(Math.max(1,currentFrame-1));if(action==='pose-next')options.setCurrentFrame?.(currentFrame+1);
   });
-  field('library').addEventListener('change',e=>{asset=assets.find(a=>a.id===e.target.value)?clone(assets.find(a=>a.id===e.target.value)):makeAsset();selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;render();});
+  field('library').addEventListener('change',e=>{asset=assets.find(a=>a.id===e.target.value)?clone(assets.find(a=>a.id===e.target.value)):makeAsset();faceDraft=window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame);selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;render();});
   field('expression').addEventListener('change',e=>applyExpression(e.target.value));
   ['face-blink','face-brow-raise','face-brow-tilt','face-pupil-x','face-pupil-y','face-mouth-open','face-mouth-width','face-smile'].forEach(name=>field(name).addEventListener('input',()=>{faceDraft=readFaceDraft();draw();}));
   field('face-viseme').addEventListener('change',()=>{const name=field('face-viseme').value,values=window.MotionForgeFacial.VISEME_VALUES[name];faceDraft={...readFaceDraft(),...values,viseme:name};syncFaceDraft();draw();});
@@ -225,9 +225,9 @@
   ['ik-x','ik-y'].forEach(k=>field(k).addEventListener('input',()=>{ikTarget={x:Number(field('ik-x').value)||0,y:Number(field('ik-y').value)||0};draw();}));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))close();});
   refreshLibrary();render();
-  function selectAsset(id){const found=assets.find(a=>a.id===id);if(!found)return false;asset=clone(found);selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;faceDraft=window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame);refreshLibrary();render();return true;}
+  function selectAsset(id){const found=assets.find(a=>a.id===id);if(!found)return false;asset=clone(found);faceDraft=window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame);selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;faceDraft=window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame);refreshLibrary();render();return true;}
   function applyFaceCommand(command={}){if(!asset)throw Error('No active character asset');if(Number.isFinite(Number(command.frame))){currentFrame=Math.max(1,Math.floor(Number(command.frame)));options.setCurrentFrame?.(currentFrame);}const action=command.action||'keyframe';if(action==='expression'){applyExpression(command.name||'neutral');}else if(action==='viseme'){field('face-viseme').value=String(command.name||'REST').toUpperCase();applyViseme();}else if(action==='set'){faceDraft={...window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame),...(command.values||{})};if(command.keyframe!==false)recordFaceKeyframe();else{syncFaceDraft();draw();}}else if(action==='keyframe'){recordFaceKeyframe();}else if(action==='get'){return {assetId:asset.id,frame:currentFrame,pose:window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame),keyframes:clone(asset.faceRig.keyframes)};}else throw Error('Unsupported facial command: '+action);return {assetId:asset.id,frame:currentFrame,faceRig:clone(asset.faceRig)};}
-  return {open,close,getAssets:()=>clone(assets),getActiveAsset:()=>asset?clone(asset):null,selectAsset,applyFaceCommand,setFrame,setAssets:list=>{assets=(Array.isArray(list)?list:[]).map(cleanAsset).filter(Boolean);if(asset){const updated=assets.find(a=>a.id===asset.id);if(updated)asset=clone(updated);else asset=null;}refreshLibrary();render();}};
+  return {open,close,getAssets:()=>clone(assets),getActiveAsset:()=>asset?clone(asset):null,selectAsset,applyFaceCommand,setFrame,setAssets:list=>{assets=(Array.isArray(list)?list:[]).map(cleanAsset).filter(Boolean);if(asset){const updated=assets.find(a=>a.id===asset.id);if(updated){asset=clone(updated);faceDraft=window.MotionForgeFacial.evaluate(asset.faceRig,currentFrame);}else{asset=null;faceDraft=null;}}refreshLibrary();render();}};
  }
  window.MotionForgeCharacterEditor={init,createTemplate:()=>makeAsset(),sanitizeAsset:cleanAsset};
 })();
