@@ -49,11 +49,11 @@
   });
   return normalizeRig(rig);
  }
- function recordBoneKeyframe(input,boneId,frame){
+ function recordBoneKeyframe(input,boneId,frame,poseValues=null){
   const rig=normalizeRig(input),bone=rig.bones.find(b=>b.id===boneId);if(!bone)throw Error('Bone not found');
-  const f=Math.max(1,Math.floor(Number(frame)||1)),evaluated=evaluateRig(rig,f),pose=evaluated.bones.find(b=>b.id===boneId);
+  const f=Math.max(1,Math.floor(Number(frame)||1));
   if(!bone.keyframes.some(k=>k.frame===1))bone.keyframes.push({frame:1,values:{x:bone.x,y:bone.y,angle:bone.angle,length:bone.length},easing:'linear'});
-  const values={x:pose.x,y:pose.y,angle:pose.angle,length:pose.length},existing=bone.keyframes.find(k=>k.frame===f);
+  const source=poseValues||bone,values={x:n(source.x,bone.x),y:n(source.y,bone.y),angle:n(source.angle,bone.angle),length:Math.max(0,Math.min(2000,n(source.length,bone.length)))},existing=bone.keyframes.find(k=>k.frame===f);
   if(existing)existing.values=values;else bone.keyframes.push({frame:f,values,easing:'linear'});
   bone.keyframes.sort((a,b)=>a.frame-b.frame);return normalizeRig(rig);
  }
