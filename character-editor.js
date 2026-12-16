@@ -82,7 +82,8 @@
     ctx.restore();
    });
    if(asset?.rig){const globals=window.MotionForgeRigging.globals(asset.rig);globals.forEach((g,bid)=>{const bone=asset.rig.bones.find(b=>b.id===bid);if(!bone.visible)return;ctx.beginPath();ctx.moveTo(g.x,g.y);ctx.lineTo(g.endX,g.endY);ctx.lineWidth=(bid===selectedBone?5:3)/scale;ctx.strokeStyle=bid===selectedBone?'#ffe08a':'#77d8ff';ctx.stroke();ctx.beginPath();ctx.arc(g.x,g.y,(bid===selectedBone?6:4)/scale,0,Math.PI*2);ctx.fillStyle=bid===selectedBone?'#ffe08a':'#77d8ff';ctx.fill();ctx.beginPath();ctx.arc(g.endX,g.endY,3/scale,0,Math.PI*2);ctx.fill();});}
-   if(ikTarget){ctx.save();ctx.strokeStyle='#ffcb70';ctx.fillStyle='#ffcb70';ctx.lineWidth=2/scale;ctx.beginPath();ctx.arc(ikTarget.x,ikTarget.y,7/scale,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(ikTarget.x-11/scale,ikTarget.y);ctx.lineTo(ikTarget.x+11/scale,ikTarget.y);ctx.moveTo(ikTarget.x,ikTarget.y-11/scale);ctx.lineTo(ikTarget.x,ikTarget.y+11/scale);ctx.stroke();ctx.restore();}\n   ctx.restore();$('[data-role="dimensions"]').textContent=(asset?.width||300)+' × '+(asset?.height||360);
+   if(ikTarget){ctx.save();ctx.strokeStyle='#ffcb70';ctx.fillStyle='#ffcb70';ctx.lineWidth=2/scale;ctx.beginPath();ctx.arc(ikTarget.x,ikTarget.y,7/scale,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(ikTarget.x-11/scale,ikTarget.y);ctx.lineTo(ikTarget.x+11/scale,ikTarget.y);ctx.moveTo(ikTarget.x,ikTarget.y-11/scale);ctx.lineTo(ikTarget.x,ikTarget.y+11/scale);ctx.stroke();ctx.restore();}
+   ctx.restore();$('[data-role="dimensions"]').textContent=(asset?.width||300)+' × '+(asset?.height||360);
   }
   function renderParts(){
    const host=$('[data-role="parts"]');host.innerHTML='';
@@ -138,7 +139,8 @@
    if(action==='create-rig'&&asset){asset=autoBind({...asset,rig:window.MotionForgeRigging.createRig()});selectedBone=asset.rig.bones[0]?.id||null;render();}
    if(action==='add-bone'&&asset){if(!asset.rig)asset.rig=window.MotionForgeRigging.createRig();const result=window.MotionForgeRigging.addBone(asset.rig,{name:'New bone',parentId:selectedBone});asset.rig=result.rig;selectedBone=result.bone.id;render();}
    if(action==='bind-part'&&asset?.rig&&current()&&selectedBone){const result=window.MotionForgeRigging.bindPart(asset.rig,current(),selectedBone);asset.rig=result.rig;asset.attachments[current().id]=result.attachment;render();}
-   if(action==='unbind-part'&&asset?.rig&&current()){asset.rig=window.MotionForgeRigging.unbindPart(asset.rig,current().id);delete asset.attachments[current().id];render();}\n   if(action==='solve-ik'&&asset?.rig){try{ikTarget={x:Number(field('ik-x').value),y:Number(field('ik-y').value)};const result=window.MotionForgeRigging.solveTwoBoneIK(asset.rig,field('ik-root').value,field('ik-end').value,ikTarget.x,ikTarget.y,Number(field('ik-bend').value));asset.rig=result.rig;$('[data-role="ik-status"]').textContent=result.reachable?'Target reached. Two bone angles solved.':'Target is outside the chain reach; solved to the nearest reachable point.';draw();}catch(err){$('[data-role="ik-status"]').textContent=err.message;}}
+   if(action==='unbind-part'&&asset?.rig&&current()){asset.rig=window.MotionForgeRigging.unbindPart(asset.rig,current().id);delete asset.attachments[current().id];render();}
+   if(action==='solve-ik'&&asset?.rig){try{ikTarget={x:Number(field('ik-x').value),y:Number(field('ik-y').value)};const result=window.MotionForgeRigging.solveTwoBoneIK(asset.rig,field('ik-root').value,field('ik-end').value,ikTarget.x,ikTarget.y,Number(field('ik-bend').value));asset.rig=result.rig;$('[data-role="ik-status"]').textContent=result.reachable?'Target reached. Two bone angles solved.':'Target is outside the chain reach; solved to the nearest reachable point.';draw();}catch(err){$('[data-role="ik-status"]').textContent=err.message;}}
   });
   field('library').addEventListener('change',e=>{asset=assets.find(a=>a.id===e.target.value)?clone(assets.find(a=>a.id===e.target.value)):makeAsset();selected=asset.parts[0]?.id||null;selectedBone=asset.rig?.bones[0]?.id||null;render();});
   field('expression').addEventListener('change',e=>applyExpression(e.target.value));
@@ -151,7 +153,9 @@
   }));
   field('asset-name').addEventListener('input',e=>{if(asset)asset.name=e.target.value;});
   ['name','x','y','length','angle'].forEach(k=>field('bone-'+k).addEventListener('change',e=>{const b=asset?.rig?.bones.find(x=>x.id===selectedBone);if(!b)return;b[k]=k==='name'?e.target.value:Number(e.target.value);asset.rig=window.MotionForgeRigging.normalizeRig(asset.rig);render();}));
-  field('bone-parent').addEventListener('change',e=>{if(!asset?.rig||!selectedBone)return;try{asset.rig=window.MotionForgeRigging.setParent(asset.rig,selectedBone,e.target.value||null);render();}catch(err){$('[data-role="rig-status"]').textContent=err.message;renderRig();}});\n  field('ik-root').addEventListener('change',()=>renderRig());\n  ['ik-x','ik-y'].forEach(k=>field(k).addEventListener('input',()=>{ikTarget={x:Number(field('ik-x').value)||0,y:Number(field('ik-y').value)||0};draw();}));
+  field('bone-parent').addEventListener('change',e=>{if(!asset?.rig||!selectedBone)return;try{asset.rig=window.MotionForgeRigging.setParent(asset.rig,selectedBone,e.target.value||null);render();}catch(err){$('[data-role="rig-status"]').textContent=err.message;renderRig();}});
+  field('ik-root').addEventListener('change',()=>renderRig());
+  ['ik-x','ik-y'].forEach(k=>field(k).addEventListener('input',()=>{ikTarget={x:Number(field('ik-x').value)||0,y:Number(field('ik-y').value)||0};draw();}));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))close();});
   refreshLibrary();render();
   return {open,close,getAssets:()=>clone(assets),setAssets:list=>{assets=(Array.isArray(list)?list:[]).map(cleanAsset).filter(Boolean);if(asset&&!assets.some(a=>a.id===asset.id))asset=null;refreshLibrary();render();}};
