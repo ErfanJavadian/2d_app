@@ -201,3 +201,6 @@ button{ -webkit-tap-highlight-color:transparent; touch-action:manipulation }
 
 /* Skeletal animation keyframe controls */
 .skeletal-animation-panel{margin-top:10px;padding:10px 0;border-top:1px solid #3a4052;display:flex;flex-direction:column;gap:7px}.skeletal-animation-panel label{display:flex;flex-direction:column;gap:4px;color:#9297aa;font-size:9px}.skeletal-animation-panel input{width:100%;min-width:0;background:#202431;border:1px solid #41475a;border-radius:5px;color:#e7e8f0;padding:7px;font-size:10px}.skeletal-animation-panel>button,.pose-key{border:1px solid #59608a;border-radius:5px;background:#292b43;color:#e4e0ff;padding:7px;font-size:10px}.pose-key-list{display:flex;flex-wrap:wrap;gap:4px;max-height:90px;overflow:auto}.pose-key{padding:4px 7px}.pose-key.active{background:#65559b;border-color:#a99cff;color:white}@media(max-width:760px){.skeletal-animation-panel input{min-height:34px}}
+
+/* Articulated limb segmentation and joint status */
+.deformation-status{font-size:9px;line-height:1.55;color:#a8c9bc;background:#1e302d;border:1px solid #315148;border-radius:5px;padding:7px}.rig-panel [data-action="segment-limbs"]{border-color:#477b69;background:#20382f;color:#c6f3df}.rig-panel .deformation-status{margin:2px 0 5px}
