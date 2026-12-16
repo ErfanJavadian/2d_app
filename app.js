@@ -388,8 +388,9 @@
   CharacterStudio=window.MotionForgeCharacterEditor.init({getAssets:()=>state.characterAssets,setAssets:list=>{state.characterAssets=list;},setCurrentFrame:frame=>setFrame(Math.max(1,Math.min(state.total,frame))),onInsert:character=>{const left=(canvas.width-character.width)/2,top=(canvas.height-character.height)/2,parts=character.parts.slice().sort((x,y)=>x.order-y.order);snapshot();parts.forEach(part=>{const id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'part-'+Date.now()+'-'+Math.random().toString(36).slice(2);state.objects.push(normalizeLayerObject({id,type:part.type,x:left+part.x,y:top+part.y,w:part.w,h:part.h,fill:part.fill,stroke:part.stroke,width:part.width,opacity:part.opacity,rotation:part.rotation,cornerRadius:part.cornerRadius||0,name:character.name+' / '+part.name,visible:part.visible,locked:false,keyframes:[]},state.objects.length));});state.selected=state.objects[state.objects.length-1]?.id||null;render();updateInspector();updateTimeline();toast('Character inserted as '+parts.length+' editable parts');}});
   window.MotionForgeAPI=Object.freeze({
     version:'1.0',
-    capabilities:['project.read','characters.list','timeline.setFrame','character.face.expression','character.face.viseme','character.face.keyframe'],
+    capabilities:['project.read','characters.list','character.create','timeline.setFrame','character.face.expression','character.face.viseme','character.face.keyframe'],
     getProject:()=>clone(projectData()),
+    createCharacter:name=>{const asset=window.MotionForgeCharacterEditor.createTemplate();if(typeof name==='string'&&name.trim())asset.name=name.trim().slice(0,80);state.characterAssets.push(asset);CharacterStudio.setAssets(state.characterAssets);return clone(asset);},
     listCharacters:()=>clone(state.characterAssets.map(a=>({id:a.id,name:a.name,type:a.type}))),
     getCharacter:id=>{const found=state.characterAssets.find(a=>a.id===id);return found?clone(found):null;},
     setFrame:frame=>{setFrame(Math.max(1,Math.min(state.total,Math.floor(Number(frame)||1))));return{frame:state.frame};},
