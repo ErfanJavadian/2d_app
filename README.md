@@ -111,7 +111,7 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 - Rigid-part attachments preserve each part's local offset and rotation; moving or rotating a parent bone propagates through its descendants and attached parts in the live character preview.
 - Rig data and per-part attachment offsets are stored inside character assets and survive project save/load through the existing asset registry.
 - Legacy character assets without a rig remain loadable; users can create a skeleton for them from Character Studio.
-- This milestone is rigid-part skinning and manual bone posing. It does not yet include inverse kinematics, deformation/mesh skinning, or bone animation tracks in the main timeline.
+- This milestone provides rigid-part skinning, manual bone posing, and a first analytic two-bone IK solver. Deformation/mesh skinning and bone animation tracks in the main timeline remain future milestones.
 
 
 ## Inverse Kinematics 1.0
