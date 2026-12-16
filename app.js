@@ -22,7 +22,7 @@
     if(Array.isArray(data)){state.objects=data;}else{
       state.objects=Array.isArray(data.objects)?data.objects:[];
       state.audioTracks=Array.isArray(data.audioTracks)?data.audioTracks.map(MotionForgeAudio.normalizeTrack):[];state.selectedAudioId=null;
-      state.total=Math.max(1,Math.min(7200,Number(data.total)||48));
+      state.total=Math.max(1,Math.min(36000,Number(data.total)||48));
       state.fps=Math.max(1,Math.min(60,Number(data.fps)||24));
     }
     state.frame=Math.max(1,Math.min(state.total,state.frame));
@@ -313,7 +313,7 @@
   function updateTimeline(){
     const ruler=$('ruler'),lane=$('objectLane'),labels=$('trackLabels');
     ruler.innerHTML='';lane.innerHTML='';labels.innerHTML='<div class="track-label-head">OBJECT / AUDIO</div>';
-    const width=state.total*28,step=state.total>480?5:1;ruler.style.width=lane.style.width=width+'px';
+    const width=state.total*28,step=state.total>480?10:1;ruler.style.width=lane.style.width=width+'px';
     for(let i=1;i<=state.total;i+=step){const tick=document.createElement('div');tick.className='ruler-tick';tick.style.width=(28*step)+'px';const label=document.createElement('span');label.textContent=String(i).padStart(2,'0');tick.append(label);ruler.append(tick);}
     const makePlayhead=()=>{const p=document.createElement('div');p.className='playhead';p.style.left=((state.frame-1)*28)+'px';return p;};
     ruler.append(makePlayhead());
@@ -402,7 +402,7 @@
   $('playBtn').addEventListener('click',()=>play());$('firstFrameBtn').addEventListener('click',()=>setFrame(1));$('lastFrameBtn').addEventListener('click',()=>setFrame(state.total));$('prevFrameBtn').addEventListener('click',()=>setFrame(state.frame-1));$('nextFrameBtn').addEventListener('click',()=>setFrame(state.frame+1));
   $('addFrameBtn').addEventListener('click',()=>{if(state.total>=240)return;snapshot();state.total=Math.min(240,state.total+1);setFrame(state.total);updateHistoryControls();toast('Frame '+state.total+' added');});
   $('addAudioBtn').addEventListener('click',()=>$('audioFileInput').click());
-  $('audioFileInput').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;try{if(state.audioTracks.length+files.length>64)throw Error('A project can contain at most 64 audio clips');let added=0;for(const file of files){const track=await MotionForgeAudio.importFile(file,{role:$('audioImportRole').value,startFrame:state.frame});if(!added)snapshot();state.audioTracks.push(track);state.selectedAudioId=track.id;state.total=Math.max(state.total,Math.min(7200,track.startFrame+Math.ceil(track.duration*state.fps)));added++;}updateTimeline();updateAudioInspector();updateHistoryControls();toast(added+' audio clip'+(added===1?'':'s')+' imported');}catch(err){toast(err.message||'Audio import failed');}e.target.value='';});
+  $('audioFileInput').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;try{if(state.audioTracks.length+files.length>64)throw Error('A project can contain at most 64 audio clips');let added=0;for(const file of files){const track=await MotionForgeAudio.importFile(file,{role:$('audioImportRole').value,startFrame:state.frame});if(!added)snapshot();state.audioTracks.push(track);state.selectedAudioId=track.id;state.total=Math.max(state.total,Math.min(36000,track.startFrame+Math.ceil(track.duration*state.fps)));added++;}updateTimeline();updateAudioInspector();updateHistoryControls();toast(added+' audio clip'+(added===1?'':'s')+' imported');}catch(err){toast(err.message||'Audio import failed');}e.target.value='';});
   ['audioRole','audioStartFrame','audioGain','audioTrimStart','audioTrimEnd','audioPan'].forEach(id=>$(id).addEventListener('change',e=>{const key={audioRole:'role',audioStartFrame:'startFrame',audioGain:'gain',audioTrimStart:'trimStart',audioTrimEnd:'trimEnd',audioPan:'pan'}[id],value=id==='audioRole'?e.target.value:Number(e.target.value);if(!Number.isFinite(value)&&typeof value==='number')return;updateAudioTrack({[key]:value});}));
   $('audioMuted').addEventListener('change',e=>updateAudioTrack({muted:e.target.checked}));
   $('audioSolo').addEventListener('change',e=>updateAudioTrack({solo:e.target.checked}));
@@ -418,7 +418,7 @@
     listCharacters:()=>clone(state.characterAssets.map(a=>({id:a.id,name:a.name,type:a.type}))),
     getCharacter:id=>{const found=state.characterAssets.find(a=>a.id===id);return found?clone(found):null;},
     getAudioTracks:()=>clone(state.audioTracks),
-    addAudioTrack:raw=>{if(state.audioTracks.length>=64)throw Error('Audio track limit reached');const track=MotionForgeAudio.normalizeTrack(raw);if(!track.dataUrl)throw Error('Audio track requires an embedded audio data URL');snapshot();state.audioTracks.push(track);state.selectedAudioId=track.id;state.total=Math.max(state.total,Math.min(7200,track.startFrame+Math.ceil(track.duration*state.fps)));updateTimeline();updateAudioInspector();return clone(track);},
+    addAudioTrack:raw=>{if(state.audioTracks.length>=64)throw Error('Audio track limit reached');const track=MotionForgeAudio.normalizeTrack(raw);if(!track.dataUrl)throw Error('Audio track requires an embedded audio data URL');snapshot();state.audioTracks.push(track);state.selectedAudioId=track.id;state.total=Math.max(state.total,Math.min(36000,track.startFrame+Math.ceil(track.duration*state.fps)));updateTimeline();updateAudioInspector();return clone(track);},
     updateAudioTrack:(id,patch)=>{const index=state.audioTracks.findIndex(t=>t.id===id);if(index<0)throw Error('Audio track not found');const allowed={name:1,role:1,startFrame:1,trimStart:1,trimEnd:1,gain:1,pan:1,muted:1,solo:1};const clean=Object.fromEntries(Object.entries(patch||{}).filter(([k])=>allowed[k]));snapshot();state.audioTracks[index]=MotionForgeAudio.normalizeTrack({...state.audioTracks[index],...clean});updateTimeline();updateAudioInspector();if(state.playing)syncAudio();return clone(state.audioTracks[index]);},
     removeAudioTrack:id=>{if(!state.audioTracks.some(t=>t.id===id))return false;removeAudioTrack(id);return true;},
     previewAudio:async frame=>MotionForgeAudio.play(state.audioTracks,{frame:frame||state.frame,fps:state.fps,speed:state.playbackSpeed}),
