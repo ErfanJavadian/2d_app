@@ -152,3 +152,21 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 - Facial rig bindings, base geometry, expression state, and keyframes are stored inside the character asset and therefore travel through the existing project save/load asset registry. Older character assets are normalized and remain loadable; missing facial parts simply leave those controls unbound.
 - Exposes a constrained `window.MotionForgeAPI` command surface for character template creation, project/character reads, timeline frame changes, and facial expression/viseme/keyframe commands. This is an application-side integration contract for a future ChatGPT tool connection, not a claim that ChatGPT already has live browser control.
 - Lip sync in this milestone is manually timed with visemes and keyframes. Automatic speech recognition, audio phoneme extraction, waveform editing, and audio-to-viseme generation are not included yet.
+
+Example application-side commands:
+
+```js
+const character = window.MotionForgeAPI.createCharacter("Milo");
+window.MotionForgeAPI.characterFace(character.id, {
+  action: "expression", name: "happy", frame: 12
+});
+window.MotionForgeAPI.characterFace(character.id, {
+  action: "viseme", name: "O", frame: 18
+});
+window.MotionForgeAPI.characterFace(character.id, {
+  action: "set", frame: 24,
+  values: { blink: 1, pupilX: 0.4, mouthOpen: 0.2 }
+});
+```
+
+The `characterFace` command also supports `action: "keyframe"` and `action: "get"`. A `set` command with `keyframe: false` changes only the live preview; the default records a persistent facial keyframe.
