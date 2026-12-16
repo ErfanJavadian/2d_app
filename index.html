@@ -120,7 +120,7 @@
           <label class="field-label" for="audioRole">Track type</label>
           <select id="audioRole" class="audio-field" disabled><option value="dialogue">Dialogue</option><option value="music">Music</option><option value="sfx">Sound effect</option><option value="ambience">Ambience</option></select>
           <div class="transform-grid">
-            <label>Start frame <input id="audioStartFrame" type="number" min="1" max="7200" disabled></label>
+            <label>Start frame <input id="audioStartFrame" type="number" min="1" max="36000" disabled></label>
             <label>Gain <input id="audioGain" type="number" min="0" max="2" step="0.05" disabled></label>
             <label>Trim in (s) <input id="audioTrimStart" type="number" min="0" step="0.01" disabled></label>
             <label>Trim out (s) <input id="audioTrimEnd" type="number" min="0" step="0.01" disabled></label>
@@ -178,6 +178,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
   <script src="animation-engine.js"></script>
+  <script src="audio-engine.js"></script>
   <script src="project-model.js"></script>
   <script src="rigging-engine.js"></script>
   <script src="deformation-engine.js"></script>
