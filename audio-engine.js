@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const ROLES=new Set(['dialogue','music','sfx','ambience']);
- const MAX_DATA_URL=32*1024*1024,MAX_PEAKS=240;
+ const MAX_DATA_URL=36*1024*1024,MAX_PEAKS=240;
  const clone=v=>JSON.parse(JSON.stringify(v));
  const clamp=(v,min,max,fallback)=>Math.max(min,Math.min(max,Number.isFinite(Number(v))?Number(v):fallback));
  const makeId=()=> 'audio-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
@@ -18,7 +18,7 @@
    name:typeof source.name==='string'?source.name.slice(0,100):'Audio clip',
    role,sourceName:typeof source.sourceName==='string'?source.sourceName.slice(0,180):'',
    mimeType:typeof source.mimeType==='string'&&/^audio\//i.test(source.mimeType)?source.mimeType:'audio/mpeg',
-   duration,startFrame:Math.floor(clamp(source.startFrame,1,7200,1)),
+   duration,startFrame:Math.floor(clamp(source.startFrame,1,36000,1)),
    trimStart,trimEnd,gain:clamp(source.gain,0,2,1),pan:clamp(source.pan,-1,1,0),
    muted:source.muted===true,solo:source.solo===true,
    dataUrl:isAudioData(source.dataUrl)?source.dataUrl:null,peaks};
@@ -51,7 +51,7 @@
   stop();
   const ctx=audioContext();
   const resume=ctx.state==='suspended'?ctx.resume():Promise.resolve();
-  const fps=clamp(options.fps,1,60,24),frame=clamp(options.frame,1,7200,1),speed=clamp(options.speed,.25,4,1);
+  const fps=clamp(options.fps,1,60,24),frame=clamp(options.frame,1,36000,1),speed=clamp(options.speed,.25,4,1);
   const timelineTime=(frame-1)/fps;
   await resume;
   const list=(Array.isArray(tracks)?tracks:[]).map(normalizeTrack);
@@ -82,7 +82,7 @@
   const ctx=audioContext(),buffer=await ctx.decodeAudioData(await file.arrayBuffer());
   const peaks=[],channel=buffer.getChannelData(0),count=Math.min(MAX_PEAKS,Math.max(48,Math.ceil(buffer.duration*8)));
   for(let i=0;i<count;i++){const start=Math.floor(i*channel.length/count),end=Math.max(start+1,Math.floor((i+1)*channel.length/count));let peak=0;for(let j=start;j<end;j+=Math.max(1,Math.floor((end-start)/80)))peak=Math.max(peak,Math.abs(channel[j]||0));peaks.push(Math.round(peak*1000)/1000);}
-  return normalizeTrack({id:makeId(),name:file.name.replace(/\.[^.]+$/,'').slice(0,100),sourceName:file.name,mimeType:file.type||'audio/mpeg',duration:buffer.duration,trimStart:0,trimEnd:buffer.duration,startFrame:options.startFrame||1,role:options.role||'dialogue',gain:1,pan:0,dataUrl,peaks});
+  const track=normalizeTrack({id:makeId(),name:file.name.replace(/\.[^.]+$/,'').slice(0,100),sourceName:file.name,mimeType:file.type||'audio/mpeg',duration:buffer.duration,trimStart:0,trimEnd:buffer.duration,startFrame:options.startFrame||1,role:options.role||'dialogue',gain:1,pan:0,dataUrl,peaks});decoded.set(track.id,buffer);return track;
  }
  function dispose(){stop();decoded.clear();if(context){context.close().catch(()=>{});context=null;}}
  window.MotionForgeAudio={VERSION:'1.0',ROLES:[...ROLES],MAX_DATA_URL,normalizeTrack,createTrack,clipTiming,importFile,play,stop,dispose};
