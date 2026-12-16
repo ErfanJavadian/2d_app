@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const FORMAT='MotionForge2D',VERSION=3,TYPES=new Set(['pencil','line','rect','ellipse','text']);
- const MAX_OBJECTS=5000,MAX_POINTS=100000,MAX_KEYS=10000,MAX_FRAMES=7200,MAX_AUDIO_TRACKS=64;
+ const MAX_OBJECTS=5000,MAX_POINTS=100000,MAX_KEYS=10000,MAX_FRAMES=36000,MAX_AUDIO_TRACKS=64;
  const clone=v=>JSON.parse(JSON.stringify(v));
  const num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
  const clamp=(v,a,b,d)=>Math.max(a,Math.min(b,num(v,d)));
