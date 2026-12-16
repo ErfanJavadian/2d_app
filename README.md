@@ -56,7 +56,7 @@ Then visit http://localhost:8000.
 
 ## Current limitations
 
-This is an early animation core, not yet a production-grade animation package. It now includes first-generation hierarchical bone rigging; inverse kinematics, deformable mesh skinning, bone animation tracks, multi-scene editing, audio, and video/GIF rendering remain future milestones.
+This is an early animation core, not yet a production-grade animation package. It now includes first-generation hierarchical bone rigging; inverse kinematics and first-generation skeletal animation tracks are now available; deformable mesh skinning, multi-scene editing, audio, and video/GIF rendering remain future milestones.
 
 ## Project format
 
@@ -122,3 +122,13 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 - Character Studio includes chain selectors, numeric target coordinates, a target marker in the live preview, and a Solve IK action.
 - Solved bone rotations immediately update the existing hierarchical skeleton and rigid-part attachments.
 - This is a first two-bone solver; pole-vector controls, multi-joint FABRIK, interactive drag handles, and IK keyframing in the main timeline are not included yet.
+
+
+## Skeletal Animation Engine 1.0
+
+- Adds per-bone local transform keyframes for position (X/Y), angle, and length, stored directly in each character rig.
+- Deterministic rig evaluation interpolates local transforms by frame and uses shortest-path angle interpolation to avoid unnecessary full rotations.
+- Supports recording a keyframe for the selected bone or the full skeleton, browsing pose keys, deleting non-base keys, and navigating frames from Character Studio.
+- Character Studio evaluates the rig at the main project playhead; the main playback loop therefore previews bone animation together with object animation.
+- Rig keyframes are persisted inside character assets and survive project save/load. Existing rigs without bone tracks remain compatible.
+- This milestone provides per-bone tracks in Character Studio synchronized to the main playhead; a unified visible bone-track lane in the main timeline, mesh deformation, and advanced retargeting remain future work.
