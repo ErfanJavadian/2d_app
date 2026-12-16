@@ -52,7 +52,7 @@
       <div class="character-layer-actions"><button data-action="back">Send backward ↓</button><button data-action="front">Bring forward ↑</button></div>
       <label class="character-visibility"><input data-field="visible" type="checkbox"> Visible</label>
       <label>Character name<input data-field="asset-name" type="text" maxlength="80"></label>
-      <p class="character-note">This editor creates and stores layered character artwork. Skeletons, IK and automatic rigging are separate upcoming systems.</p>
+      <p class="character-note">Edit layered character artwork, pose connected parts with a skeleton, and solve two-bone IK targets. Advanced deformation and IK animation tracks remain future milestones.</p>
      </aside>
     </div>
    </div>`;
