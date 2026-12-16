@@ -115,6 +115,21 @@
           <div class="dimension-row"><span>Frame rate</span><strong>24 FPS</strong></div>
           <div class="dimension-row"><span>Background</span><strong>Transparent</strong></div>
         </section>
+        <section class="property-section audio-inspector">
+          <div class="section-title">AUDIO CLIP <span class="muted" id="audioSelectionLabel">NONE SELECTED</span></div>
+          <label class="field-label" for="audioRole">Track type</label>
+          <select id="audioRole" class="audio-field" disabled><option value="dialogue">Dialogue</option><option value="music">Music</option><option value="sfx">Sound effect</option><option value="ambience">Ambience</option></select>
+          <div class="transform-grid">
+            <label>Start frame <input id="audioStartFrame" type="number" min="1" max="7200" disabled></label>
+            <label>Gain <input id="audioGain" type="number" min="0" max="2" step="0.05" disabled></label>
+            <label>Trim in (s) <input id="audioTrimStart" type="number" min="0" step="0.01" disabled></label>
+            <label>Trim out (s) <input id="audioTrimEnd" type="number" min="0" step="0.01" disabled></label>
+            <label>Pan <input id="audioPan" type="number" min="-1" max="1" step="0.05" disabled></label>
+          </div>
+          <div class="audio-toggle-row"><label><input id="audioMuted" type="checkbox" disabled> Mute</label><label><input id="audioSolo" type="checkbox" disabled> Solo</label></div>
+          <button class="btn btn-danger-outline full-width" id="removeAudioBtn" disabled>Remove audio clip</button>
+          <p class="transform-help" id="audioClipHelp">Select an audio clip in the timeline to edit its timing and mix.</p>
+        </section>
         <div class="inspector-tip"><span>✦</span><p><strong>Quick tip</strong><br>Press <kbd>Space</kbd> to play your animation preview.</p></div>
       </aside>
     </main>
@@ -149,7 +164,7 @@
           <span class="transport-divider"></span>
           <span class="timecode" id="timecode">00:00:00</span>
         </div>
-        <div class="timeline-actions"><label class="fps-control">FPS <input id="fpsInput" type="number" min="1" max="60" value="24"></label><label class="fps-control">Speed <select id="playbackSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label class="fps-control"><input id="loopPlayback" type="checkbox" checked> Loop</label><label class="fps-control">Easing <select id="keyframeEasing" disabled><option value="linear">Linear</option><option value="hold">Hold</option><option value="ease-in">Ease In</option><option value="ease-out">Ease Out</option><option value="ease-in-out">Ease In/Out</option><option value="ease-in-cubic">In Cubic</option><option value="ease-out-cubic">Out Cubic</option><option value="ease-in-out-cubic">In/Out Cubic</option><option value="smoothstep">Smoothstep</option></select></label><button class="btn btn-small btn-outline" id="addFrameBtn">＋ Add frame</button><button class="btn btn-small btn-primary" id="addKeyframeBtn">◆ Keyframe</button></div>
+        <div class="timeline-actions"><label class="fps-control">FPS <input id="fpsInput" type="number" min="1" max="60" value="24"></label><label class="fps-control">Speed <select id="playbackSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label class="fps-control"><input id="loopPlayback" type="checkbox" checked> Loop</label><label class="fps-control">Easing <select id="keyframeEasing" disabled><option value="linear">Linear</option><option value="hold">Hold</option><option value="ease-in">Ease In</option><option value="ease-out">Ease Out</option><option value="ease-in-out">Ease In/Out</option><option value="ease-in-cubic">In Cubic</option><option value="ease-out-cubic">Out Cubic</option><option value="ease-in-out-cubic">In/Out Cubic</option><option value="smoothstep">Smoothstep</option></select></label><label class="fps-control">Import as <select id="audioImportRole"><option value="dialogue">Dialogue</option><option value="music">Music</option><option value="sfx">SFX</option><option value="ambience">Ambience</option></select></label><button class="btn btn-small btn-outline" id="addAudioBtn">＋ Audio</button><input type="file" id="audioFileInput" accept="audio/*" multiple hidden><button class="btn btn-small btn-outline" id="addFrameBtn">＋ Add frame</button><button class="btn btn-small btn-primary" id="addKeyframeBtn">◆ Keyframe</button></div>
       </div>
       <div class="timeline-body">
         <div class="track-labels" id="trackLabels"><div class="track-label-head">OBJECT TRACKS</div></div>
