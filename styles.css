@@ -217,3 +217,41 @@ button{ -webkit-tap-highlight-color:transparent; touch-action:manipulation }
 .facial-animation-panel .face-control-grid input{min-height:18px}
 .facial-animation-panel button:disabled{opacity:.35}
 @media(max-width:760px){.facial-animation-panel{grid-column:1/-1}.facial-animation-panel input,.facial-animation-panel select{min-height:34px}.facial-animation-panel input[type="range"]{min-height:22px}}
+
+
+/* Audio Engine 1.0 — waveform tracks and clip mixer */
+.audio-track-label{background:#202532;border-left:2px solid #6fa6b6}
+.audio-track-label .track-object-name{font-size:9px}
+.audio-role-dot{width:7px;height:7px;border-radius:50%;background:#71b6c8;flex:0 0 7px}
+.audio-track-label[data-role="music"] .audio-role-dot{background:#a88bea}
+.audio-track-label[data-role="sfx"] .audio-role-dot{background:#e5a56e}
+.audio-track-label[data-role="ambience"] .audio-role-dot{background:#78b88d}
+.audio-track-actions{display:flex;gap:2px}
+.audio-track-actions button{width:20px;height:21px;padding:0;border:1px solid #3c4656;border-radius:3px;background:#252d3b;color:#9daabd;font:9px var(--mono)}
+.audio-track-actions button.active{background:#3a3157;border-color:#8574c7;color:#e5deff}
+.audio-lane{height:36px;background-color:#1a202a}
+.audio-clip{position:absolute;top:4px;height:27px;min-width:3px;border:1px solid #477f8c;border-radius:4px;background:#25414a;overflow:hidden;display:flex;align-items:center;gap:1px;padding:2px 3px;cursor:pointer}
+.audio-clip.selected{border-color:#b1e3ee;box-shadow:0 0 0 2px #70b9ca44;background:#2d5660}
+.audio-clip[data-role="music"]{background:#352e50;border-color:#71649c}
+.audio-clip[data-role="sfx"]{background:#493629;border-color:#a47750}
+.audio-clip[data-role="ambience"]{background:#294234;border-color:#568567}
+.audio-wave-bar{flex:1;min-width:1px;max-width:3px;border-radius:2px;background:#a5dce7;opacity:.8}
+.audio-clip[data-role="music"] .audio-wave-bar{background:#c9b8ff}
+.audio-clip[data-role="sfx"] .audio-wave-bar{background:#f0bd8e}
+.audio-clip[data-role="ambience"] .audio-wave-bar{background:#a7d6b3}
+.audio-empty{padding:9px 12px;color:#7f8999;font:9px var(--mono)}
+.audio-inspector .audio-field{width:100%;background:#20232e;border:1px solid #3a3e4d;border-radius:4px;padding:7px;color:#ddd;font:10px var(--mono)}
+.audio-toggle-row{display:flex;gap:18px;margin:10px 0;color:#aab0c0;font-size:10px}
+.audio-toggle-row input{accent-color:#8f82df;vertical-align:middle}
+.audio-inspector button:disabled{opacity:.35}
+.audio-inspector .transform-grid{margin:9px 0}
+.audio-inspector .transform-grid input{font-family:var(--mono)}
+@media(max-width:760px){
+ .timeline-actions #audioImportRole{max-width:60px}
+ .timeline-actions #addAudioBtn{font-size:0;width:31px;height:31px;padding:0}
+ .timeline-actions #addAudioBtn:after{content:"♫";font-size:15px}
+ .audio-track-label{display:none!important}
+ .audio-lane{height:34px}
+ .audio-clip{height:25px;top:4px}
+ .audio-inspector .transform-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
