@@ -117,7 +117,7 @@
    asset.parts.forEach(p=>{
     if(asset.rig.bindings?.[p.id])return;
     const n=p.name.toLowerCase();let target=null;
-    if(/head|hair|eye|mouth/.test(n))target=find('Head');
+    if(/head|hair|eye|pupil|brow|mouth/.test(n))target=find('Head');
     else if(/body|torso/.test(n))target=find('Spine');
     else if(/left.*forearm/.test(n))target=find('Left forearm');
     else if(/right.*forearm/.test(n))target=find('Right forearm');
