@@ -112,3 +112,13 @@ The mobile refresh changes the interface layout and touch controls; it does not 
 - Rig data and per-part attachment offsets are stored inside character assets and survive project save/load through the existing asset registry.
 - Legacy character assets without a rig remain loadable; users can create a skeleton for them from Character Studio.
 - This milestone is rigid-part skinning and manual bone posing. It does not yet include inverse kinematics, deformation/mesh skinning, or bone animation tracks in the main timeline.
+
+
+## Inverse Kinematics 1.0
+
+- Adds an analytic two-bone IK solver for a direct parent-child chain.
+- Computes shoulder/root and elbow/end local angles from a world-space target, with selectable bend direction.
+- Handles unreachable targets by clamping to the nearest reachable point and reports reachability.
+- Character Studio includes chain selectors, numeric target coordinates, a target marker in the live preview, and a Solve IK action.
+- Solved bone rotations immediately update the existing hierarchical skeleton and rigid-part attachments.
+- This is a first two-bone solver; pole-vector controls, multi-joint FABRIK, interactive drag handles, and IK keyframing in the main timeline are not included yet.
