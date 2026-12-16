@@ -3,7 +3,7 @@
  'use strict';
  const clone=v=>JSON.parse(JSON.stringify(v)),uid=()=> 'bone-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
  const n=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d,rot=(x,y,a)=>({x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a)});
- function normalizeRig(raw){if(!raw||typeof raw!=='object')return null;const src=Array.isArray(raw.bones)?raw.bones:[];if(src.length>256)throw Error('Rig exceeds 256 bones');const seen=new Set(),bones=src.map((b,i)=>{const id=typeof b.id==='string'&&b.id?b.id:uid();if(seen.has(id))throw Error('Duplicate bone id');seen.add(id);return{id,name:typeof b.name==='string'?b.name.slice(0,48):'Bone '+(i+1),parentId:typeof b.parentId==='string'?b.parentId:null,x:n(b.x),y:n(b.y),length:Math.max(0,Math.min(2000,n(b.length,40))),angle:n(b.angle),visible:b.visible!==false};});const ids=new Set(bones.map(b=>b.id));bones.forEach(b=>{if(b.parentId&&!ids.has(b.parentId))throw Error('Bone parent does not exist');if(b.parentId===b.id)throw Error('Bone cannot parent itself');});const map=new Map(bones.map(b=>[b.id,b])),marks=new Map();function visit(b){const m=marks.get(b.id)||0;if(m===1)throw Error('Bone hierarchy cycle detected');if(m===2)return;marks.set(b.id,1);if(b.parentId)visit(map.get(b.parentId));marks.set(b.id,2);}bones.forEach(visit);const bindings={};if(raw.bindings&&typeof raw.bindings==='object')Object.entries(raw.bindings).forEach(([p,b])=>{if(ids.has(b)&&typeof p==='string')bindings[p]=b;});return{version:1,bones,bindings};}
+ function normalizeRig(raw){if(!raw||typeof raw!=='object')return null;const src=Array.isArray(raw.bones)?raw.bones:[];if(src.length>256)throw Error('Rig exceeds 256 bones');const seen=new Set(),bones=src.map((b,i)=>{const id=typeof b.id==='string'&&b.id?b.id:uid();if(seen.has(id))throw Error('Duplicate bone id');seen.add(id);const keys=Array.isArray(b.keyframes)?b.keyframes.filter(k=>k&&Number.isFinite(Number(k.frame))&&Number(k.frame)>=1).map(k=>({frame:Math.floor(Number(k.frame)),values:{x:n(k.values?.x,b.x),y:n(k.values?.y,b.y),angle:n(k.values?.angle,b.angle),length:Math.max(0,Math.min(2000,n(k.values?.length,b.length)))},easing:['linear','hold','ease-in','ease-out','ease-in-out'].includes(k.easing)?k.easing:'linear'})).sort((a,b)=>a.frame-b.frame):[];return{id,name:typeof b.name==='string'?b.name.slice(0,48):'Bone '+(i+1),parentId:typeof b.parentId==='string'?b.parentId:null,x:n(b.x),y:n(b.y),length:Math.max(0,Math.min(2000,n(b.length,40))),angle:n(b.angle),visible:b.visible!==false,keyframes:keys};});const ids=new Set(bones.map(b=>b.id));bones.forEach(b=>{if(b.parentId&&!ids.has(b.parentId))throw Error('Bone parent does not exist');if(b.parentId===b.id)throw Error('Bone cannot parent itself');});const map=new Map(bones.map(b=>[b.id,b])),marks=new Map();function visit(b){const m=marks.get(b.id)||0;if(m===1)throw Error('Bone hierarchy cycle detected');if(m===2)return;marks.set(b.id,1);if(b.parentId)visit(map.get(b.parentId));marks.set(b.id,2);}bones.forEach(visit);const bindings={};if(raw.bindings&&typeof raw.bindings==='object')Object.entries(raw.bindings).forEach(([p,b])=>{if(ids.has(b)&&typeof p==='string')bindings[p]=b;});return{version:1,bones,bindings};}
  function createRig(){const b=(name,parentId,x,y,length,angle)=>({id:uid(),name,parentId,x,y,length,angle,visible:true});const hips=b('Hips',null,150,220,35,-90),spine=b('Spine',hips.id,0,0,75,0),neck=b('Neck',spine.id,0,0,18,0),head=b('Head',neck.id,0,0,38,0),lu=b('Left upper arm',spine.id,-35,8,48,210),lf=b('Left forearm',lu.id,0,0,42,18),ru=b('Right upper arm',spine.id,35,8,48,150),rf=b('Right forearm',ru.id,0,0,42,-18),ll=b('Left thigh',hips.id,-12,0,58,210),ls=b('Left shin',ll.id,0,0,54,-8),rl=b('Right thigh',hips.id,12,0,58,150),rs=b('Right shin',rl.id,0,0,54,8);return normalizeRig({bones:[hips,spine,neck,head,lu,lf,ru,rf,ll,ls,rl,rs],bindings:{}});}
  function globals(input){const rig=normalizeRig(input),map=new Map(rig.bones.map(b=>[b.id,b])),out=new Map();function solve(id){if(out.has(id))return out.get(id);const b=map.get(id);let x=b.x,y=b.y,a=b.angle*Math.PI/180;if(b.parentId){const p=solve(b.parentId),o=rot(b.x,b.y,p.angle);x=p.endX+o.x;y=p.endY+o.y;a+=p.angle;}const g={id:b.id,name:b.name,x,y,endX:x+Math.cos(a)*b.length,endY:y+Math.sin(a)*b.length,angle:a,length:b.length};out.set(id,g);return g;}rig.bones.forEach(b=>solve(b.id));return out;}
  function addBone(input,data={}){const rig=normalizeRig(input);if(rig.bones.length>=256)throw Error('Bone limit reached');const parentId=data.parentId||null;if(parentId&&!rig.bones.some(b=>b.id===parentId))throw Error('Invalid parent bone');const bone={id:uid(),name:String(data.name||'New bone').slice(0,48),parentId,x:n(data.x),y:n(data.y),length:Math.max(0,Math.min(2000,n(data.length,40))),angle:n(data.angle),visible:true};rig.bones.push(bone);return{rig,bone};}
@@ -32,6 +32,41 @@
   const solved=normalizeRig(rig);
   return{rig:solved,reachable:requested>=minReach&&requested<=maxReach,requestedTarget:{x:tx,y:ty},solvedTarget:{x:solvedX,y:solvedY},distance,elbowAngle:end.angle,rootAngle:root.angle};
  }
+ function evaluateRig(input,frame=1){
+  const rig=normalizeRig(input),f=Math.max(1,Number(frame)||1);
+  rig.bones.forEach(b=>{
+   const keys=b.keyframes||[];if(!keys.length)return;
+   const base={frame:1,values:{x:b.x,y:b.y,angle:b.angle,length:b.length},easing:'linear'};
+   const all=keys.some(k=>k.frame===1)?keys:[base,...keys];
+   let left=all[0],right=all[all.length-1];
+   for(const k of all){if(k.frame<=f)left=k;if(k.frame>=f){right=k;break;}}
+   const span=right.frame-left.frame,t=span?Math.max(0,Math.min(1,(f-left.frame)/span)):0;
+   const ease=v=>left.easing==='hold'?0:left.easing==='ease-in'?v*v:left.easing==='ease-out'?1-(1-v)*(1-v):left.easing==='ease-in-out'?(v<.5?2*v*v:1-Math.pow(-2*v+2,2)/2):v;
+   const q=ease(t),a=left.values,z=right.values;
+   for(const prop of ['x','y','length'])b[prop]=n(a[prop],b[prop])+(n(z[prop],a[prop])-n(a[prop],b[prop]))*q;
+   const delta=((n(z.angle,a.angle)-n(a.angle,b.angle)+540)%360)-180;
+   b.angle=n(a.angle,b.angle)+delta*q;
+  });
+  return normalizeRig(rig);
+ }
+ function recordBoneKeyframe(input,boneId,frame){
+  const rig=normalizeRig(input),bone=rig.bones.find(b=>b.id===boneId);if(!bone)throw Error('Bone not found');
+  const f=Math.max(1,Math.floor(Number(frame)||1)),evaluated=evaluateRig(rig,f),pose=evaluated.bones.find(b=>b.id===boneId);
+  if(!bone.keyframes.some(k=>k.frame===1))bone.keyframes.push({frame:1,values:{x:bone.x,y:bone.y,angle:bone.angle,length:bone.length},easing:'linear'});
+  const values={x:pose.x,y:pose.y,angle:pose.angle,length:pose.length},existing=bone.keyframes.find(k=>k.frame===f);
+  if(existing)existing.values=values;else bone.keyframes.push({frame:f,values,easing:'linear'});
+  bone.keyframes.sort((a,b)=>a.frame-b.frame);return normalizeRig(rig);
+ }
+ function removeBoneKeyframe(input,boneId,frame){
+  const rig=normalizeRig(input),bone=rig.bones.find(b=>b.id===boneId);if(!bone)throw Error('Bone not found');
+  const f=Number(frame);if(f===1)return rig;bone.keyframes=bone.keyframes.filter(k=>k.frame!==f);return normalizeRig(rig);
+ }
+ function moveBoneKeyframe(input,boneId,fromFrame,toFrame){
+  const rig=normalizeRig(input),bone=rig.bones.find(b=>b.id===boneId);if(!bone)throw Error('Bone not found');
+  const from=Math.max(1,Math.floor(Number(fromFrame)||1)),to=Math.max(1,Math.floor(Number(toFrame)||1));
+  if(from===1||from===to||bone.keyframes.some(k=>k.frame===to))return rig;
+  const key=bone.keyframes.find(k=>k.frame===from);if(key){key.frame=to;bone.keyframes.sort((a,b)=>a.frame-b.frame);}return normalizeRig(rig);
+ }
  function validate(input){try{normalizeRig(input);return true;}catch(_e){return false;}}
- window.MotionForgeRigging={normalizeRig,createRig,globals,addBone,setParent,bindPart,unbindPart,transformPart,solveTwoBoneIK,validate};
+ window.MotionForgeRigging={normalizeRig,createRig,globals,addBone,setParent,bindPart,unbindPart,transformPart,solveTwoBoneIK,evaluateRig,recordBoneKeyframe,removeBoneKeyframe,moveBoneKeyframe,validate};
 })();
